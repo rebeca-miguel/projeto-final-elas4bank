@@ -4,6 +4,8 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.math.BigDecimal;
+
 public record TransferenciaRequestDTO(
         @NotBlank(message = "A conta de origem é obrigatória")
         String numeroContaOrigem,
@@ -13,7 +15,7 @@ public record TransferenciaRequestDTO(
 
         @NotNull(message = "O valor é obrigatório")
         @DecimalMin(value = "0.01", message = "O valor da transferência deve ser maior que zero")
-        String valor,
+        BigDecimal valor,
 
         String descricao
 ) {

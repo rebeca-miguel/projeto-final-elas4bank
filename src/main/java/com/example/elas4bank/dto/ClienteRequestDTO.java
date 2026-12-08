@@ -1,9 +1,6 @@
 package com.example.elas4bank.dto;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Past;
-import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.*;
 
 import java.time.LocalDate;
 
@@ -19,13 +16,9 @@ public record ClienteRequestDTO(
         @Email(message = "Formato de e-mail inválido")
         String email,
 
-        @NotBlank(message  = "O nome é obrigatório")
-        @Past(message = "A data de nascimento é obrigatória")
+        @NotNull(message  = "A data de nascimento é obrigatória")
+        @Past(message = "A data de nascimento deve estar no passado")
         LocalDate dataNascimento
-
-
-
-
 
 
 ) {}
