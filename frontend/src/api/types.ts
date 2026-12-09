@@ -21,6 +21,18 @@ export interface Cliente {
   dataNascimento: string;
 }
 
+/** ContaResponseDTO, devolvido pela lista GET /contas */
+export interface ContaResumo {
+  id: number;
+  numeroConta: string;
+  agencia: string;
+  tipoConta: TipoConta;
+  saldo: number;
+  dataAbertura: string;
+  clienteId: number;
+  nomeCliente: string;
+}
+
 /** ContaRequestDTO */
 export interface ContaRequest {
   clienteId: number;
@@ -70,6 +82,25 @@ export interface Transacao {
   descricao: string | null;
   contaOrigem: Conta | null;
   contaDestino: Conta | null;
+}
+
+/** CartaoResponseDTO (o CVV não é usado no front) */
+export interface Cartao {
+  id: number;
+  numeroCartao: string;
+  tipoCartao: 'CREDITO' | 'DEBITO';
+  nomeTitular: string;
+  validade: string;
+  limite: number;
+  bloqueado: boolean;
+  numeroConta: string;
+}
+
+/** CartaoRequestDTO */
+export interface CartaoRequest {
+  numeroConta: string;
+  tipoCartao: 'CREDITO' | 'DEBITO';
+  limite: number;
 }
 
 /** ErroRespostaDTO, devolvido pelo GlobalExceptionHandler */

@@ -1,29 +1,79 @@
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Acessibilidade } from './components/Acessibilidade';
+import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
-import { AberturaConta } from './pages/AberturaConta';
-import { CadastroCliente } from './pages/CadastroCliente';
-import { Eva } from './pages/Eva';
+import { Cartao } from './pages/Cartao';
+import { CartaoExtrato } from './pages/CartaoExtrato';
+import { CadastroClienteConta } from './pages/CadastroClienteConta';
+import { Configuracao } from './pages/Configuracao';
+import { ContasCriadas } from './pages/ContasCriadas';
+import { Deposito } from './pages/Deposito';
 import { Extrato } from './pages/Extrato';
-import { Inicio } from './pages/Inicio';
+import { Lancamentos } from './pages/Lancamentos';
+import { Login } from './pages/Login';
+import { LoginAtendente } from './pages/LoginAtendente';
 import { NaoEncontrada } from './pages/NaoEncontrada';
-import { Operacoes } from './pages/Operacoes';
+import { PagamentoConta } from './pages/PagamentoConta';
+import { Servicos } from './pages/Servicos';
+import { Transferir } from './pages/Transferir';
+
+function ExigeLogin() {
+  const { sessao } = useAuth();
+  return sessao ? <Outlet /> : <Navigate to="/entrar" replace />;
+}
+
+// Telas de cada perfil: a atendente não vê as da cliente e vice-versa.
+function SoAtendente() {
+  const { sessao } = useAuth();
+  return sessao?.papel === 'atendente' ? <Outlet /> : <Navigate to="/" replace />;
+}
+
+function SoCliente() {
+  const { sessao } = useAuth();
+  return sessao?.papel === 'cliente' ? <Outlet /> : <Navigate to="/" replace />;
+}
+
+// A primeira tela depende de quem entrou.
+function Primeira() {
+  const { sessao } = useAuth();
+  return <Navigate to={sessao?.papel === 'atendente' ? '/contas' : '/extrato'} replace />;
+}
 
 // HashRouter (endereços como /#/extrato): o Spring serve só arquivos estáticos e não conhece as rotas do React.
 // Com o "#", atualizar a página em qualquer tela continua funcionando sem configuração extra no back-end.
 export function App() {
   return (
-    <HashRouter>
-      <Routes>
-        <Route element={<Layout />}>
-          <Route index element={<Inicio />} />
-          <Route path="clientes/novo" element={<CadastroCliente />} />
-          <Route path="contas/nova" element={<AberturaConta />} />
-          <Route path="operacoes" element={<Operacoes />} />
-          <Route path="extrato" element={<Extrato />} />
-          <Route path="eva" element={<Eva />} />
-          <Route path="*" element={<NaoEncontrada />} />
-        </Route>
-      </Routes>
-    </HashRouter>
+    <AuthProvider>
+      <Acessibilidade />
+      <HashRouter>
+        <Routes>
+          <Route path="entrar" element={<Login />} />
+          <Route path="atendimento" element={<LoginAtendente />} />
+          <Route element={<ExigeLogin />}>
+            <Route element={<Layout />}>
+              <Route index element={<Primeira />} />
+              <Route element={<SoAtendente />}>
+                <Route path="contas" element={<ContasCriadas />} />
+                <Route path="clientes/novo" element={<CadastroClienteConta />} />
+              </Route>
+              <Route element={<SoCliente />}>
+                <Route path="extrato" element={<Extrato />} />
+                <Route path="transferencias" element={<Navigate to="/transferencias/pix" replace />} />
+                <Route path="transferencias/pix" element={<Transferir modalidade="PIX" />} />
+                <Route path="transferencias/ted" element={<Transferir modalidade="TED" />} />
+                <Route path="deposito" element={<Deposito />} />
+                <Route path="cartao" element={<Cartao />} />
+                <Route path="cartao/extrato" element={<CartaoExtrato />} />
+                <Route path="lancamentos" element={<Lancamentos />} />
+                <Route path="pagamento" element={<PagamentoConta />} />
+                <Route path="servicos" element={<Servicos />} />
+                <Route path="configuracao" element={<Configuracao />} />
+              </Route>
+              <Route path="*" element={<NaoEncontrada />} />
+            </Route>
+          </Route>
+        </Routes>
+      </HashRouter>
+    </AuthProvider>
   );
 }

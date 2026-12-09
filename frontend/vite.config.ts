@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 // Em desenvolvimento (npm run dev), o Vite roda em http://localhost:5173 e repassa as chamadas
 // da API para o Spring Boot em http://localhost:8080 (proxy): assim não é preciso liberar CORS no back-end.
 const API = 'http://localhost:8080';
-const rotasDaApi = ['/clientes', '/contas', '/transacoes', '/chat'];
+const rotasDaApi = ['/clientes', '/contas', '/transacoes', '/chat', '/assistente', '/cartoes'];
 
 export default defineConfig({
   plugins: [react()],

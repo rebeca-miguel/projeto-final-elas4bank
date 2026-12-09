@@ -25,7 +25,7 @@ function obterSessao(): string {
 /** A Eva responde em Markdown simples; aqui tiramos os asteriscos de negrito para exibir como texto puro (sem HTML). */
 const limparMarkdown = (texto: string): string => texto.replace(/\*\*(.+?)\*\*/g, '$1');
 
-export function Eva() {
+export function Eva({ compacto = false }: { compacto?: boolean }) {
   const sessao = useRef(obterSessao());
   const proximoId = useRef(1);
   const fim = useRef<HTMLDivElement>(null);
@@ -61,8 +61,8 @@ export function Eva() {
   };
 
   return (
-    <section aria-labelledby="titulo-eva">
-      <h1 id="titulo-eva">Eva, a assistente do Elas4Bank</h1>
+    <section aria-labelledby="titulo-eva" className={compacto ? 'eva--compacta' : undefined}>
+      {compacto ? <h2 id="titulo-eva" className="sr-only">Eva, a assistente do Elas4Bank</h2> : <h1 id="titulo-eva">Eva, a assistente do Elas4Bank</h1>}
       <p className="ajuda">A Eva nunca pede senha, código de verificação ou dados do cartão. Se alguém pedir, é golpe.</p>
       <div className="chat">
         <div className="chat__mensagens" role="log" aria-live="polite" aria-label="Conversa com a Eva">

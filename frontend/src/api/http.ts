@@ -45,7 +45,7 @@ async function lerCorpo(resposta: Response): Promise<unknown> {
  * Único ponto de acesso à API. Centraliza: cabeçalhos JSON, tempo limite,
  * leitura segura da resposta e conversão de erros para ApiError.
  */
-export async function requisicao<T>(metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<T> {
+export async function requisicao<T>(metodo: 'GET' | 'POST' | 'PATCH', caminho: string, corpo?: unknown): Promise<T> {
   const controle = new AbortController();
   const timer = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
   let resposta: Response;
@@ -75,4 +75,5 @@ export async function requisicao<T>(metodo: 'GET' | 'POST', caminho: string, cor
 }
 
 export const get = <T>(caminho: string) => requisicao<T>('GET', caminho);
+export const patch = <T>(caminho: string) => requisicao<T>('PATCH', caminho);
 export const post = <T>(caminho: string, corpo: unknown) => requisicao<T>('POST', caminho, corpo);

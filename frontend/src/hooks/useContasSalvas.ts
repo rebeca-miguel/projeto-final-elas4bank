@@ -9,6 +9,7 @@ import { nomeResumido } from '../utils/formatacao';
 export interface ContaSalva {
   id: number;
   numeroConta: string;
+  agencia?: string;
   tipoConta: TipoConta;
   titular: string;
 }
@@ -43,6 +44,9 @@ const assinar = (ouvinte: () => void) => {
   return () => ouvintes.delete(ouvinte);
 };
 
+/** Troca a lista fora de um componente (login e saída). */
+export const definirContasSalvas = (lista: ContaSalva[]) => gravar(lista);
+
 export function useContasSalvas() {
   const contas = useSyncExternalStore(assinar, ler, ler);
 
@@ -50,6 +54,7 @@ export function useContasSalvas() {
     const nova: ContaSalva = {
       id: conta.id,
       numeroConta: conta.numeroConta,
+      agencia: conta.agencia,
       tipoConta: conta.tipoConta,
       titular: nomeResumido(conta.cliente?.nome ?? ''),
     };
@@ -58,5 +63,8 @@ export function useContasSalvas() {
 
   const limpar = useCallback(() => gravar([]), []);
 
-  return { contas, adicionar, limpar };
+  /** Troca a lista inteira (usado no login: a cliente passa a ver só as contas dela). */
+  const definir = useCallback((lista: ContaSalva[]) => gravar(lista), []);
+
+  return { contas, adicionar, limpar, definir };
 }
