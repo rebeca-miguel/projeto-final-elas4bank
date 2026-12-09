@@ -1,0 +1,3147 @@
+{
+  "info": {
+    "name": "Elas4Bank – Casos de Teste (QA Ivyh – Equipe 5)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Roteiro de testes da API Elas4Bank. Cada request corresponde a um CT do documento casos-de-teste.md.\n\nComo rodar:\n1. Reiniciar a aplicação antes de rodar (o banco H2 é em memória e zera a cada reinício). Os Cenários 1 e 2 usam CPFs fixos.\n2. Rodar os Cenários 1 e 2 na ordem (o CT-02 depende do CT-01).\n3. Do Cenário 3 em diante, cada request cria sozinho a sua massa de dados no Pre-request (cliente, contas, depósito e operações anteriores). Os ids ficam nas variáveis contaId e contaDestinoId.\n4. Os testes automáticos (aba Tests) conferem status, mensagem e saldo. Use Run collection para rodar tudo de uma vez.\n\nPendência: o TransacaoService usa contaOrigemId/contaDestinoId e o TransacaoRequestDTO usa contaOrigem/contaDestino. Os JSONs usam contaOrigemId/contaDestinoId. Ajustar se a equipe escolher outro nome."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "contaId",
+      "value": ""
+    },
+    {
+      "key": "contaDestinoId",
+      "value": ""
+    },
+    {
+      "key": "numeroConta",
+      "value": ""
+    },
+    {
+      "key": "data18Hoje",
+      "value": ""
+    },
+    {
+      "key": "data18Amanha",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Cenário 1 – Validação de CPF",
+      "item": [
+        {
+          "name": "CT-01 – CPF novo (normal)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Maria Silva\",\n  \"cpf\": \"52998224725\",\n  \"email\": \"maria.silva@email.com\",\n  \"dataNascimento\": \"1995-05-10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-02 – CPF já existente (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Já existe um cliente cadastrado com este CPF.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Flora Belas\",\n  \"cpf\": \"52998224725\",\n  \"email\": \"flora.belas@email.com\",\n  \"dataNascimento\": \"2000-02-28\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-03 – CPF formatado (alternativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Juliana Barros\",\n  \"cpf\": \"390.533.447-05\",\n  \"email\": \"juliana.barros@email.com\",\n  \"dataNascimento\": \"1998-10-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-04 – Passaporte no campo CPF (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: cpf: O CPF deve conter exatamente 11 dígitos numéricos', () => pm.expect(pm.response.json().detalhes).to.include(\"cpf: O CPF deve conter exatamente 11 dígitos numéricos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Mikasa Matsuki\",\n  \"cpf\": \"AB136798709\",\n  \"email\": \"mikasa.matsuki@email.com\",\n  \"dataNascimento\": \"1999-10-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-05 – CPF só com letras (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: cpf: O CPF deve conter exatamente 11 dígitos numéricos', () => pm.expect(pm.response.json().detalhes).to.include(\"cpf: O CPF deve conter exatamente 11 dígitos numéricos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"José Henrique\",\n  \"cpf\": \"ABCDEFGHIJK\",\n  \"email\": \"jose.henrique@email.com\",\n  \"dataNascimento\": \"2001-01-18\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-06 – CPF com 10 dígitos (borda)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: cpf: O CPF deve conter exatamente 11 dígitos numéricos', () => pm.expect(pm.response.json().detalhes).to.include(\"cpf: O CPF deve conter exatamente 11 dígitos numéricos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Claudio Ricardo\",\n  \"cpf\": \"5198758991\",\n  \"email\": \"claudio.ricardo@email.com\",\n  \"dataNascimento\": \"1997-05-03\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-07 – CPF com 12 dígitos (borda)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: cpf: O CPF deve conter exatamente 11 dígitos numéricos', () => pm.expect(pm.response.json().detalhes).to.include(\"cpf: O CPF deve conter exatamente 11 dígitos numéricos\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Marcio Luis\",\n  \"cpf\": \"897665707998\",\n  \"email\": \"marcio.luis@email.com\",\n  \"dataNascimento\": \"2003-10-11\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-08 – CPF vazio (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: cpf: O CPF é obrigatório', () => pm.expect(pm.response.json().detalhes).to.include(\"cpf: O CPF é obrigatório\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Luciana Pereira\",\n  \"cpf\": \"\",\n  \"email\": \"luciana.pereira@email.com\",\n  \"dataNascimento\": \"2000-02-20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenário 2 – Maioridade",
+      "item": [
+        {
+          "name": "CT-09 – 17 anos e 364 dias (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = (n) => String(n).padStart(2, '0');",
+                  "const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());",
+                  "const hoje = new Date();",
+                  "const faz18Hoje = new Date(hoje.getFullYear() - 18, hoje.getMonth(), hoje.getDate());",
+                  "const faz18Amanha = new Date(hoje.getFullYear() - 18, hoje.getMonth(), hoje.getDate() + 1);",
+                  "pm.collectionVariables.set('data18Hoje', fmt(faz18Hoje));",
+                  "pm.collectionVariables.set('data18Amanha', fmt(faz18Amanha));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Luana Pavanato\",\n  \"cpf\": \"71460238001\",\n  \"email\": \"luana.pavanato@email.com\",\n  \"dataNascimento\": \"{{data18Amanha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-10 – Faz 18 anos hoje (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = (n) => String(n).padStart(2, '0');",
+                  "const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());",
+                  "const hoje = new Date();",
+                  "const faz18Hoje = new Date(hoje.getFullYear() - 18, hoje.getMonth(), hoje.getDate());",
+                  "const faz18Amanha = new Date(hoje.getFullYear() - 18, hoje.getMonth(), hoje.getDate() + 1);",
+                  "pm.collectionVariables.set('data18Hoje', fmt(faz18Hoje));",
+                  "pm.collectionVariables.set('data18Amanha', fmt(faz18Amanha));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Beatriz Nogueira\",\n  \"cpf\": \"86521390759\",\n  \"email\": \"beatriz.nogueira@email.com\",\n  \"dataNascimento\": \"{{data18Hoje}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-11 – Sem data de nascimento (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: dataNascimento: A data de nascimento é obrigatória', () => pm.expect(pm.response.json().detalhes).to.include(\"dataNascimento: A data de nascimento é obrigatória\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Luna Bela\",\n  \"cpf\": \"24813756026\",\n  \"email\": \"luna.bela@email.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-12 – Data de nascimento no futuro (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: dataNascimento: A data de nascimento deve estar no passado', () => pm.expect(pm.response.json().detalhes).to.include(\"dataNascimento: A data de nascimento deve estar no passado\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Amalia Freitas\",\n  \"cpf\": \"63190485739\",\n  \"email\": \"amalia.freitas@email.com\",\n  \"dataNascimento\": \"2030-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenário 3 – Saque",
+      "item": [
+        {
+          "name": "CT-13 – Saque igual ao saldo (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 0', () => pm.expect(Number(res.json().saldo)).to.eql(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 100.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-14 – Saque superior ao saldo (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Saldo insuficiente.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 100.01,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-15 – Saque inferior ao saldo (normal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 50', () => pm.expect(Number(res.json().saldo)).to.eql(50));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-16 – Saque de R$ 0,01 (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 99.99', () => pm.expect(Number(res.json().saldo)).to.eql(99.99));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 0.01,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-17 – Saque de valor zero (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: valor: O valor da transação deve ser maior que zero', () => pm.expect(pm.response.json().detalhes).to.include(\"valor: O valor da transação deve ser maior que zero\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 0.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-18 – Saque de valor negativo (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: valor: O valor da transação deve ser maior que zero', () => pm.expect(pm.response.json().detalhes).to.include(\"valor: O valor da transação deve ser maior que zero\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": -50.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-19 – Saque sem valor (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: valor: O valor é obrigatório', () => pm.expect(pm.response.json().detalhes).to.include(\"valor: O valor é obrigatório\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"contaOrigemId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "CT-20 – Saque de conta inexistente (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta não encontrada.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": 99999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenário 4 – Abertura de conta",
+      "item": [
+        {
+          "name": "CT-21 – Abrir conta corrente para cliente existente (normal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => pm.collectionVariables.set('clienteId', clienteId));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Número da conta com 6 dígitos', () => pm.expect(String(pm.response.json().numeroConta)).to.match(/^\\d{6}$/));",
+                  "pm.test('Tipo da conta = CORRENTE', () => pm.expect(pm.response.json().tipoConta).to.eql('CORRENTE'));",
+                  "pm.test('Agência = 0001', () => pm.expect(pm.response.json().agencia).to.eql('0001'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"agencia\": \"0001\",\n  \"tipoConta\": \"CORRENTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 4 – Conta deve ser do tipo CORRENTE ou POUPANCA e pertencer a uma cliente cadastrada\n\nEsperado: Status `201 Created`. O corpo traz a conta com `id` preenchido, `numeroConta` com 6 dígitos gerado pelo sistema, `agencia` = `\"0001\"`, `tipoConta` = `\"CORRENTE\"` e saldo `0`."
+          }
+        },
+        {
+          "name": "CT-22 – Abrir conta poupança para cliente existente (alternativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => pm.collectionVariables.set('clienteId', clienteId));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Tipo da conta = POUPANCA', () => pm.expect(pm.response.json().tipoConta).to.eql('POUPANCA'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"agencia\": \"0001\",\n  \"tipoConta\": \"POUPANCA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 4 – Conta deve ser do tipo CORRENTE ou POUPANCA\n\nEsperado: Status `201 Created`. O corpo traz a conta com `numeroConta` gerado e `tipoConta` = `\"POUPANCA\"`."
+          }
+        },
+        {
+          "name": "CT-23 – Abrir conta com tipo inexistente (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => pm.collectionVariables.set('clienteId', clienteId));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"agencia\": \"0001\",\n  \"tipoConta\": \"SALARIO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 4 – Conta deve ser do tipo CORRENTE ou POUPANCA\n\nEsperado: Status `400 Bad Request` com mensagem informando que o tipo de conta é inválido. Nenhuma conta é criada."
+          }
+        },
+        {
+          "name": "CT-24 – Abrir conta sem informar o tipo (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => pm.collectionVariables.set('clienteId', clienteId));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: tipoConta: O tipo da conta (CORRENTE ou POUPANCA) é obrigatório', () => pm.expect(pm.response.json().detalhes).to.include(\"tipoConta: O tipo da conta (CORRENTE ou POUPANCA) é obrigatório\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"agencia\": \"0001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 4 – Tipo da conta obrigatório\n\nEsperado: Status `400 Bad Request`, erro \"Erro de validação nos dados enviados\" e `detalhes` contendo \"tipoConta: O tipo da conta (CORRENTE ou POUPANCA) é obrigatório\"."
+          }
+        },
+        {
+          "name": "CT-25 – Abrir conta para cliente inexistente (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Cliente não encontrado.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": 99999,\n  \"agencia\": \"0001\",\n  \"tipoConta\": \"CORRENTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 4 – Conta deve pertencer a uma cliente cadastrada\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Cliente não encontrado.\" Nenhuma conta é criada."
+          }
+        },
+        {
+          "name": "CT-26 – Abrir conta sem agência (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => pm.collectionVariables.set('clienteId', clienteId));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Erro de validação nos dados enviados', () => pm.expect(pm.response.json().erro).to.eql(\"Erro de validação nos dados enviados\"));",
+                  "pm.test('Detalhe: agencia: A agência é obrigatória', () => pm.expect(pm.response.json().detalhes).to.include(\"agencia: A agência é obrigatória\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clienteId\": {{clienteId}},\n  \"agencia\": \"\",\n  \"tipoConta\": \"CORRENTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 4 – Agência obrigatória\n\nEsperado: Status `400 Bad Request`, erro \"Erro de validação nos dados enviados\" e `detalhes` contendo \"agencia: A agência é obrigatória\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenário 5 – Depósito",
+      "item": [
+        {
+          "name": "CT-27 – Depositar em conta existente (normal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 0, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100.0,\n  \"contaDestinoId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 5 – Depósito deve ser maior que zero e creditado em conta existente\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"DEPOSITO\"`, `valor` = `100.00`, `contaOrigem` = `null`, `contaDestino` = número da conta de destino. O saldo da conta passa a ser **R$ 100,00**."
+          }
+        },
+        {
+          "name": "CT-28 – Depositar em conta inexistente (negativo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta não encontrada.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100.0,\n  \"contaDestinoId\": 99999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 5 – Depósito só em conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta não encontrada.\""
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenário 6 – Transferência",
+      "item": [
+        {
+          "name": "CT-29 – Transferir valor menor que o saldo (normal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 70', () => pm.expect(Number(res.json().saldo)).to.eql(70));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 30', () => pm.expect(Number(res.json().saldo)).to.eql(30));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 6 – Transferência debita a origem e credita o destino\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `30.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. O saldo da origem passa a ser **R$ 70,00** e o do destino **R$ 30,00**."
+          }
+        },
+        {
+          "name": "CT-30 – Transferir valor maior que o saldo (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Saldo insuficiente.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 0', () => pm.expect(Number(res.json().saldo)).to.eql(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 100.01,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 6 – Transferência não pode ser maior que o saldo\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Saldo insuficiente.\" Os saldos **não mudam**: origem continua R$ 100,00 e destino R$ 0,00."
+          }
+        },
+        {
+          "name": "CT-31 – Transferir para a própria conta (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"A conta de origem e a de destino devem ser diferentes.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 6 – Origem e destino devem ser contas diferentes\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"A conta de origem e a de destino devem ser diferentes.\" O saldo continua R$ 100,00."
+          }
+        },
+        {
+          "name": "CT-32 – Transferir para conta inexistente (negativo)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta não encontrada.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": 99999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 6 – Destino deve ser uma conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta não encontrada.\" O saldo da origem continua R$ 100,00."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cenário 7 – Antifraude (transferências)",
+      "item": [
+        {
+          "name": "CT-33 – Transferir R$ 327,16 na madrugada (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 1000, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Transação bloqueada pelo antifraude: Transferência de valor alto na madrugada (00h às 03h), padrão típico de golpe.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 1000', () => pm.expect(Number(res.json().saldo)).to.eql(1000));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 0', () => pm.expect(Number(res.json().saldo)).to.eql(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 327.16,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7a – Antifraude: bloquear transferência acima de R$ 327,15 entre 00h e 03h59\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Transação bloqueada pelo antifraude: Transferência de valor alto na madrugada (00h às 03h), padrão típico de golpe.\" O saldo da origem **não muda** (R$ 1.000,00) e o destino continua R$ 0,00."
+          }
+        },
+        {
+          "name": "CT-34 – Transferir R$ 327,15 na madrugada (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 1000, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 672.85', () => pm.expect(Number(res.json().saldo)).to.eql(672.85));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 327.15', () => pm.expect(Number(res.json().saldo)).to.eql(327.15));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 327.15,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7a – Antifraude: bloquear transferência acima de R$ 327,15 entre 00h e 03h59\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `327.15`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 327,15."
+          }
+        },
+        {
+          "name": "CT-35 – Transferir valor alto fora da madrugada (normal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 1000, () => {",
+                  "      sacarVarias(conta.id, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 500.0', () => pm.expect(Number(res.json().saldo)).to.eql(500.0));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 500.0', () => pm.expect(Number(res.json().saldo)).to.eql(500.0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 500.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7a – Antifraude: bloquear transferência acima de R$ 327,15 entre 00h e 03h59\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `500.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 500,00."
+          }
+        },
+        {
+          "name": "CT-36 – Transferir com 14 operações anteriores em 24h (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 14, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 36.0', () => pm.expect(Number(res.json().saldo)).to.eql(36.0));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 50.0', () => pm.expect(Number(res.json().saldo)).to.eql(50.0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7b – Antifraude: bloquear quando a conta de origem já fez mais de 14 operações nas últimas 24 horas\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `50.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 50,00."
+          }
+        },
+        {
+          "name": "CT-37 – Transferir com 15 operações anteriores em 24h (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 15, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Transação bloqueada pelo antifraude: Quantidade de operações em 24 horas acima do normal.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 85', () => pm.expect(Number(res.json().saldo)).to.eql(85));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 0', () => pm.expect(Number(res.json().saldo)).to.eql(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7b – Antifraude: bloquear quando a conta de origem já fez mais de 14 operações nas últimas 24 horas\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Transação bloqueada pelo antifraude: Quantidade de operações em 24 horas acima do normal.\" O saldo da origem **não muda** (R$ 85,00) e o destino continua R$ 0,00."
+          }
+        },
+        {
+          "name": "CT-38 – Transferir R$ 75,96 com 10 operações anteriores em 24h (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 10, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Transação bloqueada pelo antifraude: Muitas operações de valor baixo em 24 horas, padrão de teste de golpe.\"));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 90', () => pm.expect(Number(res.json().saldo)).to.eql(90));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 0', () => pm.expect(Number(res.json().saldo)).to.eql(0));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.96,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7c – Antifraude: bloquear valor até R$ 75,96 quando a conta de origem já fez 10 ou mais operações nas últimas 24 horas\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Transação bloqueada pelo antifraude: Muitas operações de valor baixo em 24 horas, padrão de teste de golpe.\" O saldo da origem **não muda** (R$ 90,00) e o destino continua R$ 0,00."
+          }
+        },
+        {
+          "name": "CT-39 – Transferir R$ 75,97 com 10 operações anteriores em 24h (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 10, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 14.03', () => pm.expect(Number(res.json().saldo)).to.eql(14.03));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 75.97', () => pm.expect(Number(res.json().saldo)).to.eql(75.97));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.97,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7c – Antifraude: bloquear valor até R$ 75,96 quando a conta de origem já fez 10 ou mais operações nas últimas 24 horas\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `75.97`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 75,97."
+          }
+        },
+        {
+          "name": "CT-40 – Transferir R$ 75,96 com 9 operações anteriores em 24h (borda)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const base = pm.collectionVariables.get('baseUrl');",
+                  "const H = [{ key: 'Content-Type', value: 'application/json' }];",
+                  "function post(path, body, cb) {",
+                  "  pm.sendRequest({ url: base + path, method: 'POST', header: H,",
+                  "    body: { mode: 'raw', raw: JSON.stringify(body) } }, (err, res) => cb(res));",
+                  "}",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "function criarCliente(cb) {",
+                  "  post('/clientes', { nome: 'Cliente Massa QA', cpf: gerarCpf(),",
+                  "    email: 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com',",
+                  "    dataNascimento: '1990-01-01' }, (r) => cb(r.json().id));",
+                  "}",
+                  "function criarConta(clienteId, cb) {",
+                  "  post('/contas', { clienteId: Number(clienteId), agencia: '0001', tipoConta: 'CORRENTE' }, (r) => cb(r.json()));",
+                  "}",
+                  "function depositar(contaId, valor, cb) {",
+                  "  if (!valor) return cb();",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "}",
+                  "function sacarVarias(contaId, n, cb) {",
+                  "  let i = 0;",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  proximo();",
+                  "}",
+                  "",
+                  "criarCliente((clienteId) => {",
+                  "  pm.collectionVariables.set('clienteId', clienteId);",
+                  "  criarConta(clienteId, (conta) => {",
+                  "    pm.collectionVariables.set('contaId', conta.id);",
+                  "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
+                  "    depositar(conta.id, 100, () => {",
+                  "      sacarVarias(conta.id, 9, () => {});",
+                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    });",
+                  "  });",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta origem = 15.04', () => pm.expect(Number(res.json().saldo)).to.eql(15.04));",
+                  "});",
+                  "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
+                  "  pm.test('Saldo da conta destino = 75.96', () => pm.expect(Number(res.json().saldo)).to.eql(75.96));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.96,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Regra: Regra 7c – Antifraude: bloquear valor até R$ 75,96 quando a conta de origem já fez 10 ou mais operações nas últimas 24 horas\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `75.96`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 75,96."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apoio – Consultas",
+      "item": [
+        {
+          "name": "Consultar conta de origem (saldo)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contas/{{contaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas",
+                "{{contaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Consultar conta de destino (saldo)",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/contas/{{contaDestinoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contas",
+                "{{contaDestinoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Extrato da conta de origem",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transacoes/conta/{{contaId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transacoes",
+                "conta",
+                "{{contaId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar clientes",
+          "event": [],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clientes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clientes"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

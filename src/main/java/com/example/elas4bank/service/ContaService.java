@@ -28,6 +28,8 @@ public class ContaService {
 
         Conta conta = new Conta();
         conta.setCliente(cliente);
+        conta.setAgencia(dto.agencia());
+        conta.setTipoConta(dto.tipoConta());
         conta.setNumeroConta(gerarNumeroUnico());
         return contaRepository.save(conta);
     }
