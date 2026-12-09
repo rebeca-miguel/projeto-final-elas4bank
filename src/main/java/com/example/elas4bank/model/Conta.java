@@ -17,7 +17,7 @@ public class Conta {
     private String numeroConta;
 
     @Column(nullable = false, unique = true)
-    private String agencia;
+    private String agencia = "0001";
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -27,11 +27,16 @@ public class Conta {
     private BigDecimal saldo = BigDecimal.ZERO;
 
     @Column(nullable = false)
+    private boolean bloqueada = false;
+
+    @Column(nullable = false)
     private LocalDateTime dataAbertura = LocalDateTime.now();
 
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "cliente_id", nullable = false)
     private Cliente cliente;
+
+
 
     public Conta(){
 
@@ -100,5 +105,13 @@ public class Conta {
 
     public void setCliente(Cliente cliente) {
         this.cliente = cliente;
+    }
+
+    public boolean isBloqueada() {
+        return bloqueada;
+    }
+
+    public void setBloqueada(boolean bloqueada) {
+        this.bloqueada = bloqueada;
     }
 }
