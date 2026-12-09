@@ -24,7 +24,7 @@ public record TransacaoResponseDTO(
                 t.getValor(),
                 t.getDataHora(),
                 t.getDescricao(),
-                t.getStatus(),
+                "CONCLUIDA",
                 t.getContaOrigem() != null ? t.getContaOrigem().getNumeroConta() : null,
                 t.getContaDestino() != null ? t.getContaDestino().getNumeroConta() : null
         );

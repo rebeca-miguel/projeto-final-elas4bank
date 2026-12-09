@@ -16,7 +16,7 @@ public class Conta {
     @Column(nullable = false, unique = true)
     private String numeroConta;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private String agencia = "0001";
 
     @Enumerated(EnumType.STRING)

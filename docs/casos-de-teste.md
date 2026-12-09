@@ -1,4 +1,4 @@
-# Casos de Teste – Elas4Bank (API de Clientes)
+# Casos de Teste – Elas4Bank (API)
 
 **Responsável:** Ivyh (QA – Equipe 5)
 **Ferramenta:** Postman – Collection `Elas4Bank`
@@ -259,9 +259,9 @@
 **Endpoint testado:** `POST /transacoes` (`TransacaoController`), com `"tipo": "SAQUE"`.
 **Conferência do saldo:** `GET /contas/{id}` (`ContaController`), campo `saldo`.
 
-**Massa de dados comum aos CTs deste cenário:** antes de cada CT, criar uma conta via `POST /contas` e deixá-la com saldo de **R$ 100,00** (depósito via `POST /transacoes` com `"tipo": "DEPOSITO"`). Guardar o **id** da conta retornado.
+**Massa de dados comum aos CTs deste cenário:** antes de cada CT, criar uma conta via `POST /contas` e deixá-la com saldo de **R$ 100,00** (depósito via `POST /transacoes` com `"tipo": "DEPOSITO"`). Guardar o **id** (para consultar o saldo) e o **número da conta** (para o JSON da transação).
 
-> ⚠️ O `TransacaoService` usa `contaOrigemId` (id numérico da conta), mas o `TransacaoRequestDTO` atual tem o campo `contaOrigem` (texto). Os JSONs abaixo usam `contaOrigemId`, que é o que o service espera. Ajustar o nome do campo depois que a equipe corrigir essa diferença (ver suspeita de bug nº 5).
+> Os campos `contaOrigem` e `contaDestino` recebem o **número da conta** (texto, ex.: `"078884"`), conforme o teste executado pela Rebeca em 09/12. A conferência do saldo usa o **id** da conta em `GET /contas/{id}`.
 
 ### CT-13 – Sacar valor igual ao saldo (fluxo de borda)
 **Regra coberta:** Regra 3 – Saque não pode ser superior ao saldo
@@ -270,7 +270,7 @@
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": 100.00, "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "valor": 100.00, "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -292,7 +292,7 @@
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": 100.01, "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "valor": 100.01, "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -314,7 +314,7 @@
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": 50.00, "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "valor": 50.00, "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -336,7 +336,7 @@
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": 0.01, "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "valor": 0.01, "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -358,7 +358,7 @@
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": 0.00, "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "valor": 0.00, "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -380,7 +380,7 @@
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": -50.00, "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "valor": -50.00, "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -402,7 +402,7 @@
 
 **Dados de entrada** (campo `valor` não enviado):
 ```json
-{ "tipo": "SAQUE", "contaOrigemId": "<id da conta criada na pré-condição>" }
+{ "tipo": "SAQUE", "contaOrigem": "<número da conta criada na pré-condição>" }
 ```
 
 **Passos:**
@@ -417,11 +417,11 @@
 ### CT-20 – Sacar de uma conta inexistente (fluxo negativo)
 **Regra coberta:** Regra 3 – Saque só pode ser feito de conta existente e ativa
 
-**Pré-condição:** Sistema rodando em `localhost:8080`. Não existe conta com o id `99999`.
+**Pré-condição:** Sistema rodando em `localhost:8080`. Não existe conta com o número `999999`.
 
 **Dados de entrada:**
 ```json
-{ "tipo": "SAQUE", "valor": 50.00, "contaOrigemId": 99999 }
+{ "tipo": "SAQUE", "valor": 50.00, "contaOrigem": "999999" }
 ```
 
 **Passos:**
@@ -429,7 +429,7 @@
 2. Conferir o método `POST` e a URL `/transacoes`.
 3. Clicar em **Send**.
 
-**Resultado esperado:** Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta não encontrada." Nenhuma transação é registrada.
+**Resultado esperado:** Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta de origem não encontrada." Nenhuma transação é registrada.
 
 ---
 
@@ -555,7 +555,7 @@
 
 ## Cenário 5 – Depósito
 
-**Endpoint testado:** `POST /transacoes` com `"tipo": "DEPOSITO"`. O depósito usa o campo `contaDestinoId`.
+**Endpoint testado:** `POST /transacoes` com `"tipo": "DEPOSITO"`. O depósito usa o campo `contaDestino` (número da conta).
 
 ### CT-27 – Depositar em conta existente (fluxo normal)
 **Regra coberta:** Regra 5 – Depósito deve ser maior que zero e creditado em conta existente
@@ -564,7 +564,7 @@
 
 **Dados de entrada:**
 ```json
-{"tipo": "DEPOSITO", "valor": 100.00, "contaDestinoId": "<id da conta de origem>"}
+{"tipo": "DEPOSITO", "valor": 100.00, "contaDestino": "<número da conta de origem>"}
 ```
 
 **Passos:**
@@ -582,11 +582,11 @@
 ### CT-28 – Depositar em conta inexistente (fluxo negativo)
 **Regra coberta:** Regra 5 – Depósito só em conta existente
 
-**Pré-condição:** Sistema rodando em `localhost:8080`. Não existe conta com o id `99999`.
+**Pré-condição:** Sistema rodando em `localhost:8080`. Não existe conta com o número `999999`.
 
 **Dados de entrada:**
 ```json
-{"tipo": "DEPOSITO", "valor": 100.00, "contaDestinoId": 99999}
+{"tipo": "DEPOSITO", "valor": 100.00, "contaDestino": "999999"}
 ```
 
 **Passos:**
@@ -594,13 +594,13 @@
 2. Conferir o método `POST` e a URL `/transacoes`.
 3. Clicar em **Send**.
 
-**Resultado esperado:** Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta não encontrada."
+**Resultado esperado:** Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta de destino não encontrada."
 
 ---
 
 ## Cenário 6 – Transferência
 
-**Endpoint testado:** `POST /transacoes` com `"tipo": "TRANSFERENCIA"`. Usa `contaOrigemId` e `contaDestinoId`. A transferência é a única operação que passa pelo antifraude.
+**Endpoint testado:** `POST /transacoes` com `"tipo": "TRANSFERENCIA"`. Usa `contaOrigem` e `contaDestino` (números das contas). A transferência é a única operação que passa pelo antifraude.
 
 ### CT-29 – Transferir valor menor que o saldo (fluxo normal)
 **Regra coberta:** Regra 6 – Transferência debita a origem e credita o destino
@@ -609,7 +609,7 @@
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 30.00, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 30.00, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -632,7 +632,7 @@
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 100.01, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 100.01, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -655,7 +655,7 @@
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 30.00, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de origem>"}
+{"tipo": "TRANSFERENCIA", "valor": 30.00, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de origem>"}
 ```
 
 **Passos:**
@@ -673,11 +673,11 @@
 ### CT-32 – Transferir para conta inexistente (fluxo negativo)
 **Regra coberta:** Regra 6 – Destino deve ser uma conta existente
 
-**Pré-condição:** Sistema rodando em `localhost:8080`. Existe uma conta de origem com saldo de R$ 100,00. Não existe conta com o id `99999`.
+**Pré-condição:** Sistema rodando em `localhost:8080`. Existe uma conta de origem com saldo de R$ 100,00. Não existe conta com o número `999999`.
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 30.00, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": 99999}
+{"tipo": "TRANSFERENCIA", "valor": 30.00, "contaOrigem": "<número da conta de origem>", "contaDestino": "999999"}
 ```
 
 **Passos:**
@@ -687,7 +687,7 @@
 4. Consultar a conta de origem com `GET /contas/{id}` e conferir o campo `saldo`.
 
 **Resultado esperado:**
-1. Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta não encontrada."
+1. Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta de destino não encontrada."
 2. O saldo da origem continua R$ 100,00.
 
 ---
@@ -714,7 +714,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 327.16, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 327.16, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -739,7 +739,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 327.15, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 327.15, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -751,7 +751,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Resultado esperado:**
 1. Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `"TRANSFERENCIA"`, `valor` = `327.15`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino.
-2. A transferência **não** é bloqueada, O destino passa a ter R$ 327,15.
+2. A transferência **não** é bloqueada. O destino passa a ter R$ 327,15.
 
 > ⚠️ Este CT depende do relógio do servidor (`LocalDateTime.now()`). Fora do horário indicado, o resultado muda. Ver sugestão de melhoria nº 10.
 
@@ -764,7 +764,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 500.00, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 500.00, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -776,7 +776,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Resultado esperado:**
 1. Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `"TRANSFERENCIA"`, `valor` = `500.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino.
-2. A transferência **não** é bloqueada, O destino passa a ter R$ 500,00.
+2. A transferência **não** é bloqueada. O destino passa a ter R$ 500,00.
 
 > ⚠️ Este CT depende do relógio do servidor (`LocalDateTime.now()`). Fora do horário indicado, o resultado muda. Ver sugestão de melhoria nº 10.
 
@@ -785,11 +785,11 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 ### CT-36 – Transferir com 14 operações anteriores em 24h (fluxo de borda)
 **Regra coberta:** Regra 7b – Antifraude: bloquear quando a conta de origem já fez mais de 14 operações nas últimas 24 horas
 
-**Pré-condição:** Sistema rodando em `localhost:8080`. Conta de origem com saldo de R$ 100,00 e **14 saques de R$ 1,00 feitos nas últimas 24 horas** (a collection faz esses saques automaticamente). Conta de destino com R$ 0,00. Executar fora do horário das 00h às 03h59.
+**Pré-condição:** Sistema rodando em `localhost:8080`. Conta de origem com saldo de R$ 100,00 e **14 saques de R$ 1,00 feitos nas últimas 24 horas** (a collection faz esses saques automaticamente). Conta de destino com R$ 0,00. Executar fora do horário das 00h às 03h59. O valor de R$ 80,00 é maior que R$ 75,96 de propósito, para não cair na regra 7c e testar só a regra 7b.
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 50.00, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 80.00, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -800,19 +800,19 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 5. Consultar a conta de destino com `GET /contas/{id}` e conferir o campo `saldo`.
 
 **Resultado esperado:**
-1. Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `"TRANSFERENCIA"`, `valor` = `50.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino.
-2. A transferência **não** é bloqueada, O destino passa a ter R$ 50,00.
+1. Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `"TRANSFERENCIA"`, `valor` = `80.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino.
+2. A transferência **não** é bloqueada. O destino passa a ter R$ 80,00 e a origem fica com R$ 6,00.
 
 ---
 
 ### CT-37 – Transferir com 15 operações anteriores em 24h (fluxo de borda)
 **Regra coberta:** Regra 7b – Antifraude: bloquear quando a conta de origem já fez mais de 14 operações nas últimas 24 horas
 
-**Pré-condição:** Sistema rodando em `localhost:8080`. Conta de origem com saldo de R$ 100,00 e **15 saques de R$ 1,00 feitos nas últimas 24 horas** (a collection faz esses saques automaticamente). Conta de destino com R$ 0,00. Executar fora do horário das 00h às 03h59.
+**Pré-condição:** Sistema rodando em `localhost:8080`. Conta de origem com saldo de R$ 100,00 e **15 saques de R$ 1,00 feitos nas últimas 24 horas** (a collection faz esses saques automaticamente). Conta de destino com R$ 0,00. Executar fora do horário das 00h às 03h59. O valor de R$ 80,00 é maior que R$ 75,96 de propósito, para não cair na regra 7c e testar só a regra 7b.
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 50.00, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 80.00, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -835,7 +835,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 75.96, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 75.96, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -860,7 +860,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 75.97, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 75.97, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -872,7 +872,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Resultado esperado:**
 1. Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `"TRANSFERENCIA"`, `valor` = `75.97`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino.
-2. A transferência **não** é bloqueada, O destino passa a ter R$ 75,97.
+2. A transferência **não** é bloqueada. O destino passa a ter R$ 75,97.
 
 ---
 
@@ -883,7 +883,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Dados de entrada:**
 ```json
-{"tipo": "TRANSFERENCIA", "valor": 75.96, "contaOrigemId": "<id da conta de origem>", "contaDestinoId": "<id da conta de destino>"}
+{"tipo": "TRANSFERENCIA", "valor": 75.96, "contaOrigem": "<número da conta de origem>", "contaDestino": "<número da conta de destino>"}
 ```
 
 **Passos:**
@@ -895,10 +895,25 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 **Resultado esperado:**
 1. Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `"TRANSFERENCIA"`, `valor` = `75.96`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino.
-2. A transferência **não** é bloqueada, O destino passa a ter R$ 75,96.
+2. A transferência **não** é bloqueada. O destino passa a ter R$ 75,96.
 
 ---
-## Suspeitas de bug encontradas na leitura do código (a confirmar no Postman)
+## Resultado da execução – 09/12/2026, 12h34 (Postman Runner)
+
+**Ambiente:** branch `ivyh/regra-antifraude` (com as correções de integração), `localhost:8080`, H2 em memória.
+**Resumo:** 44 requests, 128 verificações: **116 passaram e 12 falharam**, concentradas em 5 CTs:
+
+| CT | Resultado | Motivo | Ação |
+|---|---|---|---|
+| CT-03 | ❌ Falhou (400) | O DTO recusa CPF com pontuação (suspeita de bug nº 1 confirmada). | Equipe decidir a regra: aceitar pontuação (ajustar o `@Pattern`) ou recusar (ajustar o esperado do CT). |
+| CT-22 | ❌ Falhou (400) | O enum usa `POUPANÇA` com Ç (bug nº 14). O novo `handleJsonInvalido` respondeu 400 corretamente. | Renomear o enum para `POUPANCA`. |
+| CT-33 | ⏰ Falhou (201) | Executado às 12h34, fora da janela da madrugada (00h às 03h59). Comportamento correto para o horário. | Executar entre 00h e 03h59. A Rebeca já validou o bloqueio de madrugada manualmente (R$ 600,00 bloqueado às 01h38). |
+| CT-36 | 🔧 Falhou (400) | **Erro no caso de teste:** com 14 operações e valor R$ 50,00, a transferência caiu na regra 7c (10 ou mais operações e valor até R$ 75,96). O sistema estava certo. | Caso corrigido: valor alterado para R$ 80,00 (CT-36 e CT-37), isolando a regra 7b. |
+| CT-38 | ❌ Falhou (mensagem) | Erro de digitação "valor baixp" na mensagem do antifraude (suspeita de bug nº 9 confirmada). O bloqueio em si funcionou. | Corrigir o texto no `AntifraudeService`. |
+
+Todos os demais CTs passaram, incluindo a validação de maioridade (CT-09 e CT-10), os saques nas bordas do saldo (CT-13 a CT-16), a transferência com débito e crédito corretos (CT-29) e as regras de quantidade do antifraude (CT-37, CT-39 e CT-40).
+
+## Bugs e melhorias encontrados
 
 | # | Onde | O que foi visto | Impacto | CT relacionado |
 |---|---|---|---|---|
@@ -906,15 +921,16 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 | 2 | `ClienteService.cadastrar` | Não existe validação de maioridade. | Menores de 18 anos conseguem abrir conta. **✅ Corrigido (Ivyh): validação com `Period.between` no `ClienteService`.** | CT-09 |
 | 3 | `ClienteService.cadastrar` | A data de nascimento não é atribuída à cliente antes de salvar (`setDataNascimento` não é chamado). | A resposta pode trazer `dataNascimento` nulo, e a maioridade não poderia ser checada depois. **✅ Corrigido (Ivyh).** | CT-01, CT-10 |
 | 4 | `GlobalExceptionHandler.handleRegraNegocio` | A resposta HTTP é `400`, mas o campo `status` do corpo é preenchido com `404` (`NOT_FOUND`). | Status inconsistente entre o cabeçalho e o corpo do erro. O mesmo acontecia no `handleErroGeral` (500 na resposta, 404 no corpo). **✅ Corrigido (Ivyh) nos dois métodos.** | CT-02, CT-14 |
-| 5 | `TransacaoService` x `TransacaoRequestDTO` | O service chama `dto.contaOrigemId()` e `dto.contaDestinoId()`, mas o DTO tem os campos `contaOrigem` e `contaDestino`. O IntelliJ marca erros de compilação. | **Bloqueante:** o projeto não compila, então nenhum teste pode rodar no Postman até a correção. | CT-13 a CT-20 |
-| 6 | `TransacaoResponseDTO` x `Transacao` | O DTO chama `t.getStatus()`, mas o campo `status` não aparece na entidade `Transacao` (a confirmar). | Possível erro de compilação ou campo `status` sempre vazio. | CT-13, CT-15, CT-16 |
-| 7 | `TransacaoService.obterContaAtiva` | A mensagem é montada como `"A conta" + papel + " está bloqueada."` sem espaço depois de "conta". | A mensagem sai como "A contade origem está bloqueada." | Conta bloqueada (CT a criar) |
+| 5 | `TransacaoService` x `TransacaoRequestDTO` | Na `main` de 08/12 (23h36), o service chamava `dto.contaOrigemId()` e `dto.contaDestinoId()`, mas o DTO tinha `contaOrigem` e `contaDestino`, e o projeto não compilava. | Bloqueava todos os testes de transação.  **✅ Corrigido (Ivyh, integração): o service passou a usar `contaOrigem`/`contaDestino` (número da conta) com `findByNumeroConta`.** | CT-13 a CT-20 |
+| 6 | `TransacaoResponseDTO` x `Transacao` | O DTO chama `t.getStatus()`, mas o campo `status` não existe na entidade `Transacao`. | Erro de compilação. **✅ Corrigido (Ivyh, integração): o campo `status` da resposta passou a ser `"CONCLUIDA"` (só transações aprovadas são salvas).** | CT-13, CT-15, CT-16 |
+| 7 | `TransacaoService.obterContaAtiva` | A mensagem é montada como `"A conta" + papel + " está bloqueada."` sem espaço depois de "conta". | A mensagem sai como "A contade origem está bloqueada." **✅ Corrigido (Ivyh, integração).** | Conta bloqueada (CT a criar) |
 | 8 | `ContaService.criar` | Só grava cliente e número da conta. `agencia` e `tipoConta` enviados no JSON não são atribuídos à conta. | Como `tipoConta` é `nullable = false` na entidade, **toda** abertura de conta falharia com erro `500`. **✅ Corrigido (Ivyh): `setAgencia` e `setTipoConta` no `ContaService`.** | CT-21, CT-22 e todos os CTs que criam conta |
 | 9 | `AntifraudeService.avaliar` | Erro de digitação na mensagem: "valor baixp". | Mensagem errada para a cliente. | CT-38 |
 | 10 | `TransacaoService.verificarFraude` (melhoria) | Usa `LocalDateTime.now()` direto. Não dá para testar a regra da madrugada fora desse horário. | Testes da madrugada só rodam entre 00h e 03h59. Sugestão: receber o horário por um `Clock` injetável. | CT-33 a CT-35 |
 | 11 | `AntifraudeService` x árvore do Projeto 3 (observação) | Regras simplificadas em relação à árvore treinada (sem idade da conta de destino e sem categoria). | Comportamento diferente do modelo apresentado no Projeto 3. | CT-33 a CT-40 |
 | 12 | `GlobalExceptionHandler` (melhoria) | Não trata `HttpMessageNotReadableException` (JSON inválido ou enum inexistente). | O `@ExceptionHandler(Exception.class)` capturava esses casos e respondia `500`. **✅ Corrigido (Ivyh): novo `handleJsonInvalido`, que responde `400` "Requisição inválida".** | CT-23 |
 | 13 | Entidade `Conta`, campo `agencia` | `@Column(nullable = false, unique = true)` com valor padrão `"0001"`. A agência está marcada como **única**. | **Bloqueante:** só é possível criar **uma** conta com a agência 0001. A segunda conta falha com erro `500`, o que impede transferências (precisam de duas contas). Correção: remover `unique = true` da agência. | CT-21, CT-22 e CT-29 a CT-40 |
+| 14 | Enum `TipoConta` x `ContaRequestDTO` | O enum está escrito `POUPANÇA` (com Ç), mas a mensagem de validação orienta a enviar `POUPANCA`. | Quem segue a mensagem e envia `"POUPANCA"` recebe `400` "Requisição inválida": não é possível abrir conta poupança pelo valor documentado. Correção: renomear o enum para `POUPANCA`. **Encontrado na execução de 09/12.** | CT-22 |
 
 ---
 

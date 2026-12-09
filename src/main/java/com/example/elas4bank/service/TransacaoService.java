@@ -43,16 +43,16 @@ public class TransacaoService {
 
         switch (dto.tipo()){
             case DEPOSITO -> {
-                destino = obterContaAtiva(dto.contaDestinoId(), "de destino");
+                destino = obterContaAtiva(dto.contaDestino(), "de destino");
                 destino.setSaldo(destino.getSaldo().add(valor));
             }
             case SAQUE -> {
-                origem = obterContaAtiva(dto.contaOrigemId(), "de origem");
+                origem = obterContaAtiva(dto.contaOrigem(), "de origem");
                 debitar(origem, valor);
             }
             case TRANSFERENCIA -> {
-                origem = obterContaAtiva(dto.contaOrigemId(), "de origem");
-                destino = obterContaAtiva(dto.contaDestinoId(), "de destino");
+                origem = obterContaAtiva(dto.contaOrigem(), "de origem");
+                destino = obterContaAtiva(dto.contaDestino(), "de destino");
                 if (origem.getId().equals(destino.getId())){
                 throw new RegraNegocioException("A conta de origem e a de destino devem ser diferentes.");
                 }
@@ -81,15 +81,16 @@ public class TransacaoService {
             throw new RegraNegocioException("Transação bloqueada pelo antifraude: " + motivo);
         });
     }
-    private Conta obterContaAtiva(Long id, String papel){
-        if (id == null) {
-            throw new RegraNegocioException("Informe a conta" + papel + ".");
+    private Conta obterContaAtiva(String numeroConta, String papel){
+        if (numeroConta == null || numeroConta.isBlank()) {
+            throw new RegraNegocioException("Informe a conta " + papel + ".");
         }
-        Conta conta = contaService.buscarPorId(id);
+        Conta conta = contaRepository.findByNumeroConta(numeroConta)
+                .orElseThrow(() -> new RegraNegocioException("Conta " + papel + " não encontrada."));
         if (conta.isBloqueada()){
-            throw new RegraNegocioException("A conta" + papel + " está bloqueada.");
-    }
-    return conta;
+            throw new RegraNegocioException("A conta " + papel + " está bloqueada.");
+        }
+        return conta;
     }
 
     private void debitar(Conta conta, BigDecimal valor) {

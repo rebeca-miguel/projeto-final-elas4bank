@@ -2,7 +2,7 @@
   "info": {
     "name": "Elas4Bank – Casos de Teste (QA Ivyh – Equipe 5)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Roteiro de testes da API Elas4Bank. Cada request corresponde a um CT do documento casos-de-teste.md.\n\nComo rodar:\n1. Reiniciar a aplicação antes de rodar (o banco H2 é em memória e zera a cada reinício). Os Cenários 1 e 2 usam CPFs fixos.\n2. Rodar os Cenários 1 e 2 na ordem (o CT-02 depende do CT-01).\n3. Do Cenário 3 em diante, cada request cria sozinho a sua massa de dados no Pre-request (cliente, contas, depósito e operações anteriores). Os ids ficam nas variáveis contaId e contaDestinoId.\n4. Os testes automáticos (aba Tests) conferem status, mensagem e saldo. Use Run collection para rodar tudo de uma vez.\n\nPendência: o TransacaoService usa contaOrigemId/contaDestinoId e o TransacaoRequestDTO usa contaOrigem/contaDestino. Os JSONs usam contaOrigemId/contaDestinoId. Ajustar se a equipe escolher outro nome."
+    "description": "Roteiro de testes da API Elas4Bank. Cada request corresponde a um CT do documento casos-de-teste.md.\n\nComo rodar:\n1. Reiniciar a aplicação antes de rodar (o banco H2 é em memória e zera a cada reinício). Os Cenários 1 e 2 usam CPFs fixos.\n2. Rodar os Cenários 1 e 2 na ordem (o CT-02 depende do CT-01).\n3. Do Cenário 3 em diante, cada request cria sozinho a sua massa de dados no Pre-request (cliente, contas, depósito e operações anteriores). Os ids ficam nas variáveis contaId e contaDestinoId.\n4. Os testes automáticos (aba Tests) conferem status, mensagem e saldo. Use Run collection para rodar tudo de uma vez.\n\nTransações: os campos contaOrigem e contaDestino recebem o NÚMERO da conta (texto, ex.: \"078884\"), como no teste da Rebeca. Os saldos são conferidos por GET /contas/{id}, usando o id da conta."
   },
   "variable": [
     {
@@ -31,6 +31,10 @@
     },
     {
       "key": "data18Amanha",
+      "value": ""
+    },
+    {
+      "key": "numeroContaDestino",
       "value": ""
     }
   ],
@@ -407,7 +411,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));"
+                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql('O cliente deve ter pelo menos 18 anos.'));"
                 ]
               }
             }
@@ -617,11 +622,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -630,8 +635,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -646,7 +651,8 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta origem = 0', () => pm.expect(Number(res.json().saldo)).to.eql(0));",
-                  "});"
+                  "});",
+                  "pm.test('Status da transação = CONCLUIDA', () => pm.expect(pm.response.json().status).to.eql('CONCLUIDA'));"
                 ]
               }
             }
@@ -670,7 +676,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 100.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 100.00,\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -709,11 +715,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -722,8 +728,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -764,7 +770,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 100.01,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 100.01,\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -803,11 +809,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -816,8 +822,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -832,7 +838,8 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta origem = 50', () => pm.expect(Number(res.json().saldo)).to.eql(50));",
-                  "});"
+                  "});",
+                  "pm.test('Status da transação = CONCLUIDA', () => pm.expect(pm.response.json().status).to.eql('CONCLUIDA'));"
                 ]
               }
             }
@@ -856,7 +863,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 50.00,\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -895,11 +902,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -908,8 +915,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -924,7 +931,8 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta origem = 99.99', () => pm.expect(Number(res.json().saldo)).to.eql(99.99));",
-                  "});"
+                  "});",
+                  "pm.test('Status da transação = CONCLUIDA', () => pm.expect(pm.response.json().status).to.eql('CONCLUIDA'));"
                 ]
               }
             }
@@ -948,7 +956,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 0.01,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 0.01,\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -987,11 +995,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1000,8 +1008,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -1042,7 +1050,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 0.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 0.00,\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1081,11 +1089,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1094,8 +1102,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -1136,7 +1144,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": -50.0,\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": -50.00,\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1175,11 +1183,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1188,8 +1196,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -1230,7 +1238,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"contaOrigemId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"contaOrigem\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1249,7 +1257,7 @@
                 "exec": [
                   "pm.test('Status 400', () => pm.response.to.have.status(400));",
                   "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
-                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta não encontrada.\"));"
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de origem não encontrada.\"));"
                 ]
               }
             }
@@ -1273,7 +1281,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": 99999\n}",
+              "raw": "{\n  \"tipo\": \"SAQUE\",\n  \"valor\": 50.00,\n  \"contaOrigem\": \"999999\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1317,11 +1325,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1401,11 +1409,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1483,11 +1491,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1500,7 +1508,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Erro: Requisição inválida', () => pm.expect(pm.response.json().erro).to.eql('Requisição inválida'));"
                 ]
               }
             }
@@ -1564,11 +1573,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1691,11 +1700,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1779,11 +1788,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1792,8 +1801,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 0, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 0, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -1808,7 +1817,8 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
-                  "});"
+                  "});",
+                  "pm.test('Status da transação = CONCLUIDA', () => pm.expect(pm.response.json().status).to.eql('CONCLUIDA'));"
                 ]
               }
             }
@@ -1832,7 +1842,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100.0,\n  \"contaDestinoId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100.00,\n  \"contaDestino\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1852,7 +1862,7 @@
                 "exec": [
                   "pm.test('Status 400', () => pm.response.to.have.status(400));",
                   "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
-                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta não encontrada.\"));"
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de destino não encontrada.\"));"
                 ]
               }
             }
@@ -1876,14 +1886,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100.0,\n  \"contaDestinoId\": 99999\n}",
+              "raw": "{\n  \"tipo\": \"DEPOSITO\",\n  \"valor\": 100.00,\n  \"contaDestino\": \"999999\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Regra: Regra 5 – Depósito só em conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta não encontrada.\""
+            "description": "Regra: Regra 5 – Depósito só em conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta de destino não encontrada.\""
           }
         }
       ]
@@ -1921,11 +1931,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -1934,9 +1944,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -1954,7 +1964,8 @@
                   "});",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta destino = 30', () => pm.expect(Number(res.json().saldo)).to.eql(30));",
-                  "});"
+                  "});",
+                  "pm.test('Status da transação = CONCLUIDA', () => pm.expect(pm.response.json().status).to.eql('CONCLUIDA'));"
                 ]
               }
             }
@@ -1978,7 +1989,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.00,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2018,11 +2029,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2031,9 +2042,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2077,7 +2088,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 100.01,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 100.01,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2117,11 +2128,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2130,8 +2141,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -2172,7 +2183,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.00,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroConta}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2212,11 +2223,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2225,8 +2236,8 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
                   "    });",
                   "  });",
                   "});"
@@ -2240,7 +2251,7 @@
                 "exec": [
                   "pm.test('Status 400', () => pm.response.to.have.status(400));",
                   "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
-                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta não encontrada.\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de destino não encontrada.\"));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
                   "});"
@@ -2267,14 +2278,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": 99999\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 30.00,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"999999\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Regra: Regra 6 – Destino deve ser uma conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta não encontrada.\" O saldo da origem continua R$ 100,00."
+            "description": "Regra: Regra 6 – Destino deve ser uma conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta de destino não encontrada.\" O saldo da origem continua R$ 100,00."
           }
         }
       ]
@@ -2312,11 +2323,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2325,9 +2336,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 1000, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 1000, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2371,7 +2382,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 327.16,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 327.16,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2411,11 +2422,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2424,9 +2435,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 1000, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 1000, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2468,7 +2479,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 327.15,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 327.15,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2508,11 +2519,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2521,9 +2532,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 1000, () => {",
-                  "      sacarVarias(conta.id, 0, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 1000, () => {",
+                  "      sacarVarias(conta.numeroConta, 0, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2565,7 +2576,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 500.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 500.00,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2605,11 +2616,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2618,9 +2629,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 14, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 14, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2634,10 +2645,10 @@
                 "exec": [
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
-                  "  pm.test('Saldo da conta origem = 36.0', () => pm.expect(Number(res.json().saldo)).to.eql(36.0));",
+                  "  pm.test('Saldo da conta origem = 6.0', () => pm.expect(Number(res.json().saldo)).to.eql(6.0));",
                   "});",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaDestinoId'), method: 'GET' }, (err, res) => {",
-                  "  pm.test('Saldo da conta destino = 50.0', () => pm.expect(Number(res.json().saldo)).to.eql(50.0));",
+                  "  pm.test('Saldo da conta destino = 80.0', () => pm.expect(Number(res.json().saldo)).to.eql(80.0));",
                   "});"
                 ]
               }
@@ -2662,14 +2673,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 80.00,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "Regra: Regra 7b – Antifraude: bloquear quando a conta de origem já fez mais de 14 operações nas últimas 24 horas\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `50.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 50,00."
+            "description": "Regra: Regra 7b – Antifraude: bloquear quando a conta de origem já fez mais de 14 operações nas últimas 24 horas\n\nEsperado: Status `201 Created`. O corpo traz a transação com `id` e `dataHora` preenchidos, `tipo` = `\"TRANSFERENCIA\"`, `valor` = `80.00`, `contaOrigem` = número da conta de origem, `contaDestino` = número da conta de destino. A transferência **não** é bloqueada, O destino passa a ter R$ 80,00."
           }
         },
         {
@@ -2702,11 +2713,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2715,9 +2726,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 15, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 15, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2761,7 +2772,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 50.0,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 80.00,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2801,11 +2812,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2814,9 +2825,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 10, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 10, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2860,7 +2871,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.96,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.96,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2900,11 +2911,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -2913,9 +2924,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 10, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 10, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -2957,7 +2968,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.97,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.97,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2997,11 +3008,11 @@
                   "}",
                   "function depositar(contaId, valor, cb) {",
                   "  if (!valor) return cb();",
-                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestinoId: Number(contaId) }, () => cb());",
+                  "  post('/transacoes', { tipo: 'DEPOSITO', valor: valor, contaDestino: String(contaId) }, () => cb());",
                   "}",
                   "function sacarVarias(contaId, n, cb) {",
                   "  let i = 0;",
-                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigemId: Number(contaId) }, proximo); else cb(); };",
+                  "  const proximo = () => { if (i++ < n) post('/transacoes', { tipo: 'SAQUE', valor: 1.00, contaOrigem: String(contaId) }, proximo); else cb(); };",
                   "  proximo();",
                   "}",
                   "",
@@ -3010,9 +3021,9 @@
                   "  criarConta(clienteId, (conta) => {",
                   "    pm.collectionVariables.set('contaId', conta.id);",
                   "    pm.collectionVariables.set('numeroConta', conta.numeroConta);",
-                  "    depositar(conta.id, 100, () => {",
-                  "      sacarVarias(conta.id, 9, () => {});",
-                  "      criarConta(clienteId, (destino) => pm.collectionVariables.set('contaDestinoId', destino.id));",
+                  "    depositar(conta.numeroConta, 100, () => {",
+                  "      sacarVarias(conta.numeroConta, 9, () => {});",
+                  "      criarConta(clienteId, (destino) => { pm.collectionVariables.set('contaDestinoId', destino.id); pm.collectionVariables.set('numeroContaDestino', destino.numeroConta); });",
                   "    });",
                   "  });",
                   "});"
@@ -3054,7 +3065,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.96,\n  \"contaOrigemId\": {{contaId}},\n  \"contaDestinoId\": {{contaDestinoId}}\n}",
+              "raw": "{\n  \"tipo\": \"TRANSFERENCIA\",\n  \"valor\": 75.96,\n  \"contaOrigem\": \"{{numeroConta}}\",\n  \"contaDestino\": \"{{numeroContaDestino}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
