@@ -22,7 +22,7 @@ public class AntifraudeService {
             return Optional.of("Quantidade de operações em 24 horas acima do normal.");
         }
         if (transacoes24h >= 10 && valor.compareTo(VALOR_BAIXO_REPETIDO) <= 0) {
-            return Optional.of("Muitas operações de valor baixp em 24 horas, padrão de teste de golpe.");
+            return Optional.of("Muitas operações de valor baixo em 24 horas, padrão de teste de golpe.");
         }
         return Optional.empty();
     }

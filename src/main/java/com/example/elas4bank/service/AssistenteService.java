@@ -54,7 +54,7 @@ public class AssistenteService {
                 : conversaId;
         return chatClient.prompt()
                 .user(texto)
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversaId))
+                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, idSessao))
                 .call()
                 .content();
     }

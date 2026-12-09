@@ -2,7 +2,7 @@
   "info": {
     "name": "Elas4Bank – Casos de Teste (QA Ivyh – Equipe 5)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Roteiro de testes da API Elas4Bank. Cada request corresponde a um CT do documento casos-de-teste.md.\n\nComo rodar:\n1. Reiniciar a aplicação antes de rodar (o banco H2 é em memória e zera a cada reinício). Os Cenários 1 e 2 usam CPFs fixos.\n2. Rodar os Cenários 1 e 2 na ordem (o CT-02 depende do CT-01).\n3. Do Cenário 3 em diante, cada request cria sozinho a sua massa de dados no Pre-request (cliente, contas, depósito e operações anteriores). Os ids ficam nas variáveis contaId e contaDestinoId.\n4. Os testes automáticos (aba Tests) conferem status, mensagem e saldo. Use Run collection para rodar tudo de uma vez.\n\nTransações: os campos contaOrigem e contaDestino recebem o NÚMERO da conta (texto, ex.: \"078884\"), como no teste da Rebeca. Os saldos são conferidos por GET /contas/{id}, usando o id da conta."
+    "description": "Roteiro de testes da API Elas4Bank. Cada request corresponde a um CT do documento casos-de-teste.md.\n\nComo rodar:\n1. O banco H2 é gravado em arquivo (pasta data/). Os CPFs e e-mails dos cenários 1 e 2 são gerados a cada execução, então a collection pode ser rodada várias vezes.\n2. Rodar os Cenários 1 e 2 na ordem (o CT-02 usa o CPF criado no CT-01).\n3. Do Cenário 3 em diante, cada request cria sozinho a sua massa de dados no Pre-request (cliente, contas, depósito e operações anteriores). Os ids ficam nas variáveis contaId e contaDestinoId.\n4. Os testes automáticos (aba Tests) conferem status, mensagem e saldo. Use Run collection para rodar tudo de uma vez.\n\nTransações: os campos contaOrigem e contaDestino recebem o NÚMERO da conta (texto, ex.: \"078884\"), como no teste da Rebeca. Os saldos são conferidos por GET /contas/{id}, usando o id da conta."
   },
   "variable": [
     {
@@ -36,6 +36,10 @@
     {
       "key": "numeroContaDestino",
       "value": ""
+    },
+    {
+      "key": "cpfCT01",
+      "value": ""
     }
   ],
   "item": [
@@ -45,6 +49,26 @@
         {
           "name": "CT-01 – CPF novo (normal)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');",
+                  "pm.collectionVariables.set('cpfCT01', cpf);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -74,7 +98,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Maria Silva\",\n  \"cpf\": \"52998224725\",\n  \"email\": \"maria.silva@email.com\",\n  \"dataNascimento\": \"1995-05-10\"\n}",
+              "raw": "{\n  \"nome\": \"Maria Silva\",\n  \"cpf\": \"{{cpfGerado}}\",\n  \"email\": \"{{emailGerado}}\",\n  \"dataNascimento\": \"1995-05-10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -86,6 +110,25 @@
         {
           "name": "CT-02 – CPF já existente (negativo)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -117,7 +160,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Flora Belas\",\n  \"cpf\": \"52998224725\",\n  \"email\": \"flora.belas@email.com\",\n  \"dataNascimento\": \"2000-02-28\"\n}",
+              "raw": "{\n  \"nome\": \"Flora Belas\",\n  \"cpf\": \"{{cpfCT01}}\",\n  \"email\": \"{{emailGerado}}\",\n  \"dataNascimento\": \"2000-02-28\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -129,6 +172,25 @@
         {
           "name": "CT-03 – CPF formatado (alternativo)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -158,7 +220,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Juliana Barros\",\n  \"cpf\": \"390.533.447-05\",\n  \"email\": \"juliana.barros@email.com\",\n  \"dataNascimento\": \"1998-10-30\"\n}",
+              "raw": "{\n  \"nome\": \"Juliana Barros\",\n  \"cpf\": \"{{cpfFormatado}}\",\n  \"email\": \"{{emailGerado}}\",\n  \"dataNascimento\": \"1998-10-30\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -395,6 +457,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');",
                   "const pad = (n) => String(n).padStart(2, '0');",
                   "const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());",
                   "const hoje = new Date();",
@@ -436,7 +509,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Luana Pavanato\",\n  \"cpf\": \"71460238001\",\n  \"email\": \"luana.pavanato@email.com\",\n  \"dataNascimento\": \"{{data18Amanha}}\"\n}",
+              "raw": "{\n  \"nome\": \"Luana Pavanato\",\n  \"cpf\": \"{{cpfGerado}}\",\n  \"email\": \"{{emailGerado}}\",\n  \"dataNascimento\": \"{{data18Amanha}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -453,6 +526,17 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');",
                   "const pad = (n) => String(n).padStart(2, '0');",
                   "const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());",
                   "const hoje = new Date();",
@@ -492,7 +576,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Beatriz Nogueira\",\n  \"cpf\": \"86521390759\",\n  \"email\": \"beatriz.nogueira@email.com\",\n  \"dataNascimento\": \"{{data18Hoje}}\"\n}",
+              "raw": "{\n  \"nome\": \"Beatriz Nogueira\",\n  \"cpf\": \"{{cpfGerado}}\",\n  \"email\": \"{{emailGerado}}\",\n  \"dataNascimento\": \"{{data18Hoje}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -504,6 +588,25 @@
         {
           "name": "CT-11 – Sem data de nascimento (negativo)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -535,7 +638,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Luna Bela\",\n  \"cpf\": \"24813756026\",\n  \"email\": \"luna.bela@email.com\"\n}",
+              "raw": "{\n  \"nome\": \"Luna Bela\",\n  \"cpf\": \"{{cpfGerado}}\",\n  \"email\": \"{{emailGerado}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -547,6 +650,25 @@
         {
           "name": "CT-12 – Data de nascimento no futuro (negativo)",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Massa de dados dinâmica: o banco H2 agora é gravado em arquivo e mantém os dados entre execuções.",
+                  "function gerarCpf() {",
+                  "  const n = [...Array(9)].map(() => Math.floor(Math.random() * 10));",
+                  "  const dv = (b) => { const s = b.reduce((a, v, i) => a + v * (b.length + 1 - i), 0); const r = 11 - (s % 11); return r >= 10 ? 0 : r; };",
+                  "  n.push(dv(n)); n.push(dv(n));",
+                  "  return n.join('');",
+                  "}",
+                  "const cpf = gerarCpf();",
+                  "pm.variables.set('cpfGerado', cpf);",
+                  "pm.variables.set('cpfFormatado', cpf.replace(/(\\d{3})(\\d{3})(\\d{3})(\\d{2})/, '$1.$2.$3-$4'));",
+                  "pm.variables.set('emailGerado', 'qa' + Date.now() + Math.floor(Math.random() * 1000) + '@email.com');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -578,7 +700,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Amalia Freitas\",\n  \"cpf\": \"63190485739\",\n  \"email\": \"amalia.freitas@email.com\",\n  \"dataNascimento\": \"2030-01-01\"\n}",
+              "raw": "{\n  \"nome\": \"Amalia Freitas\",\n  \"cpf\": \"{{cpfGerado}}\",\n  \"email\": \"{{emailGerado}}\",\n  \"dataNascimento\": \"2030-01-01\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1255,9 +1377,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
-                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de origem não encontrada.\"));"
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Erro: Recurso não encontrado', () => pm.expect(pm.response.json().erro).to.eql(\"Recurso não encontrado\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de origem não encontrada: 999999\"));"
                 ]
               }
             }
@@ -1287,7 +1409,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": ""
           }
         }
       ]
@@ -1860,9 +1983,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
-                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de destino não encontrada.\"));"
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Erro: Recurso não encontrado', () => pm.expect(pm.response.json().erro).to.eql(\"Recurso não encontrado\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de destino não encontrada: 999999\"));"
                 ]
               }
             }
@@ -1893,7 +2016,7 @@
                 }
               }
             },
-            "description": "Regra: Regra 5 – Depósito só em conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta de destino não encontrada.\""
+            "description": "Regra: Regra 5 – Depósito só em conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta de destino não encontrada: 999999\""
           }
         }
       ]
@@ -2249,9 +2372,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
-                  "pm.test('Erro: Violação de regra de negócio', () => pm.expect(pm.response.json().erro).to.eql(\"Violação de regra de negócio\"));",
-                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de destino não encontrada.\"));",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Erro: Recurso não encontrado', () => pm.expect(pm.response.json().erro).to.eql(\"Recurso não encontrado\"));",
+                  "pm.test('Mensagem correta', () => pm.expect(pm.response.json().mensagem).to.eql(\"Conta de destino não encontrada: 999999\"));",
                   "pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/contas/' + pm.collectionVariables.get('contaId'), method: 'GET' }, (err, res) => {",
                   "  pm.test('Saldo da conta origem = 100', () => pm.expect(Number(res.json().saldo)).to.eql(100));",
                   "});"
@@ -2285,7 +2408,7 @@
                 }
               }
             },
-            "description": "Regra: Regra 6 – Destino deve ser uma conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta de destino não encontrada.\" O saldo da origem continua R$ 100,00."
+            "description": "Regra: Regra 6 – Destino deve ser uma conta existente\n\nEsperado: Status `400 Bad Request`, erro \"Violação de regra de negócio\" e mensagem \"Conta de destino não encontrada: 999999\" O saldo da origem continua R$ 100,00."
           }
         }
       ]

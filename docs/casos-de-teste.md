@@ -5,6 +5,7 @@
 **Ambiente:** `http://localhost:8080`
 **Endpoint testado:** `POST /clientes` (`ClienteController`)
 **Data de referência para os testes de idade:** 09/12/2026
+**Banco de dados:** H2 gravado em arquivo (pasta `data/`). Na collection do Postman, CPFs e e-mails dos cenários 1 e 2 são gerados a cada execução, para não colidir com dados de execuções anteriores.
 
 **Legenda de fluxos**
 - **Normal:** caminho feliz, o sistema deve aceitar.
@@ -429,7 +430,7 @@
 2. Conferir o método `POST` e a URL `/transacoes`.
 3. Clicar em **Send**.
 
-**Resultado esperado:** Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta de origem não encontrada." Nenhuma transação é registrada.
+**Resultado esperado:** Status `404 Not Found`, erro "Recurso não encontrado" e mensagem "Conta de origem não encontrada: 999999" Nenhuma transação é registrada.
 
 ---
 
@@ -594,7 +595,7 @@
 2. Conferir o método `POST` e a URL `/transacoes`.
 3. Clicar em **Send**.
 
-**Resultado esperado:** Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta de destino não encontrada."
+**Resultado esperado:** Status `404 Not Found`, erro "Recurso não encontrado" e mensagem "Conta de destino não encontrada: 999999"
 
 ---
 
@@ -687,7 +688,7 @@
 4. Consultar a conta de origem com `GET /contas/{id}` e conferir o campo `saldo`.
 
 **Resultado esperado:**
-1. Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Conta de destino não encontrada."
+1. Status `404 Not Found`, erro "Recurso não encontrado" e mensagem "Conta de destino não encontrada: 999999"
 2. O saldo da origem continua R$ 100,00.
 
 ---
@@ -849,7 +850,7 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 1. Status `400 Bad Request`, erro "Violação de regra de negócio" e mensagem "Transação bloqueada pelo antifraude: Muitas operações de valor baixo em 24 horas, padrão de teste de golpe."
 2. O saldo da origem **não muda** (R$ 90,00) e o destino continua R$ 0,00.
 
-> ⚠️ Suspeita de bug nº 9: no código a mensagem está escrita "valor baixp". O esperado usa o texto correto ("valor baixo").
+> Bug nº 9 (texto "valor baixp") corrigido em 09/12.
 
 ---
 
@@ -913,6 +914,54 @@ As "operações anteriores" contam todas as transações em que a conta foi **or
 
 Todos os demais CTs passaram, incluindo a validação de maioridade (CT-09 e CT-10), os saques nas bordas do saldo (CT-13 a CT-16), a transferência com débito e crédito corretos (CT-29) e as regras de quantidade do antifraude (CT-37, CT-39 e CT-40).
 
+## Testes automatizados
+
+O projeto tem duas camadas de testes automatizados. Elas se complementam: uma testa a API de fora, como uma cliente usaria; a outra testa o front-end por dentro, peça por peça.
+
+### Camada 1 – Testes de API no Postman (caixa-preta)
+
+- **Onde:** `docs/Elas4Bank.postman_collection.json`
+- **Como rodar:** com o Spring rodando, Postman → collection → **Run collection**.
+- **Tamanho:** 44 requests e 128 verificações, cobrindo os 40 CTs deste documento.
+- **Como funciona:** cada request tem duas partes de script.
+  - **Pre-request (antes):** cria a própria massa de dados (cliente, conta, depósito e, na antifraude, as operações anteriores). Assim cada teste é independente.
+  - **Tests / Post-response (depois):** confere o status HTTP, o título do erro, a mensagem e o saldo das contas (consultado com `GET /contas/{id}`).
+
+### Camada 2 – Testes do front-end (Vitest + Testing Library)
+
+- **Onde:** pasta `frontend/src`, nos arquivos terminados em `.test.ts` e `.test.tsx`.
+- **Como rodar:** `cd frontend`, `npm install` (só na primeira vez) e `npm test`.
+- **Tamanho:** 20 testes em 4 arquivos.
+
+| Arquivo | Tipo | O que verifica | Técnica |
+|---|---|---|---|
+| `utils/validacao.test.ts` (9 testes) | Unitário | CPF válido com e sem pontuação; recusa dígito verificador errado, tamanho errado, números repetidos e letras (passaporte). Maioridade: 17 anos e 364 dias é menor, 18 anos hoje é maior; data no futuro é recusada. Valor: aceita R$ 0,01, recusa zero, negativo, texto e meio centavo (3 casas decimais). Número da conta com exatamente 6 dígitos. | Partição de equivalência e valor limite (os mesmos CTs da API, agora no front) |
+| `utils/formatacao.test.ts` (4 testes) | Unitário | Máscara de CPF enquanto digita; CPF mascarado para exibição (LGPD: `***.982.247-**`); nome resumido guardado no navegador; leitura de valores no formato brasileiro (`1.234,56`). | Testes de transformação de dados |
+| `api/http.test.ts` (4 testes) | Unitário com *mock* | Resposta de sucesso; conversão do `ErroRespostaDTO` em erro com título, mensagem e detalhes; reconhecimento do bloqueio do antifraude e extração do motivo; API fora do ar. | *Mock* do `fetch`: simula as respostas da API sem precisar do servidor |
+| `pages/Operacoes.test.tsx` (3 testes) | Componente (tela) | A tela valida os campos **antes** de chamar a API; o alerta do antifraude aparece quando a transferência é bloqueada; o JSON enviado segue exatamente o formato do `TransacaoRequestDTO`. | Simulação da usuária (clicar, digitar) com Testing Library |
+
+### Camada 3 – Testes do back-end (JUnit 5 + Mockito)
+
+- **Onde:** `src/test/java/com/example/elas4bank`
+- **Como rodar:** no IntelliJ, botão direito na pasta `src/test/java` → **Run 'All Tests'**, ou no terminal `mvn test`.
+- **Tamanho:** 21 testes em 5 classes. Os testes de serviço usam **Mockito** para simular os repositórios, então rodam em milissegundos e sem banco de dados.
+
+| Classe | O que verifica |
+|---|---|
+| `AntifraudeServiceTest` (6) | As três regras nos valores limite: R$ 327,15 contra R$ 327,16 na madrugada; 03h59 contra 04h00; 14 contra 15 operações; R$ 75,96 contra R$ 75,97 e 9 contra 10 operações. |
+| `ClienteServiceTest` (5) | Maioridade (18 anos hoje é aceito, 17 anos e 364 dias é recusado), CPF e e-mail duplicados, CPF gravado só com números, data de nascimento gravada. |
+| `ContaServiceTest` (2) | Agência, tipo e titular gravados; número de 6 dígitos sem repetir; saldo inicial zero. |
+| `TransacaoServiceTest` (7) | Saque igual ao saldo e um centavo acima; transferência debita e credita; mesma conta; conta inexistente; bloqueio do antifraude sem mexer nos saldos; depósito e saque não passam pelo antifraude. |
+| `Elas4bankApplicationTests` (1) | A aplicação inteira sobe (usa `src/test/resources/application.properties`, com banco em memória e chave falsa da IA). |
+
+### Resultado da execução – 09/12/2026, 14h56 (depois do merge com a `main` da Rebeca)
+
+| Camada | Resultado |
+|---|---|
+| JUnit (back-end) | **21 de 21** passaram |
+| Vitest (front-end) | **20 de 20** passaram |
+| Postman (API, rodado com Newman contra o sistema de verdade) | **122 de 128** verificações passaram. As 6 falhas estão em 2 CTs: **CT-03** (CPF formatado, bug nº 1 aguardando decisão da equipe) e **CT-33** (regra da madrugada, executado às 14h56, fora da janela das 00h às 03h59). |
+
 ## Bugs e melhorias encontrados
 
 | # | Onde | O que foi visto | Impacto | CT relacionado |
@@ -925,12 +974,13 @@ Todos os demais CTs passaram, incluindo a validação de maioridade (CT-09 e CT-
 | 6 | `TransacaoResponseDTO` x `Transacao` | O DTO chama `t.getStatus()`, mas o campo `status` não existe na entidade `Transacao`. | Erro de compilação. **✅ Corrigido (Ivyh, integração): o campo `status` da resposta passou a ser `"CONCLUIDA"` (só transações aprovadas são salvas).** | CT-13, CT-15, CT-16 |
 | 7 | `TransacaoService.obterContaAtiva` | A mensagem é montada como `"A conta" + papel + " está bloqueada."` sem espaço depois de "conta". | A mensagem sai como "A contade origem está bloqueada." **✅ Corrigido (Ivyh, integração).** | Conta bloqueada (CT a criar) |
 | 8 | `ContaService.criar` | Só grava cliente e número da conta. `agencia` e `tipoConta` enviados no JSON não são atribuídos à conta. | Como `tipoConta` é `nullable = false` na entidade, **toda** abertura de conta falharia com erro `500`. **✅ Corrigido (Ivyh): `setAgencia` e `setTipoConta` no `ContaService`.** | CT-21, CT-22 e todos os CTs que criam conta |
-| 9 | `AntifraudeService.avaliar` | Erro de digitação na mensagem: "valor baixp". | Mensagem errada para a cliente. | CT-38 |
+| 9 | `AntifraudeService.avaliar` | Erro de digitação na mensagem: "valor baixp". | Mensagem errada para a cliente. **✅ Corrigido em 09/12 (texto "valor baixo").** | CT-38 |
 | 10 | `TransacaoService.verificarFraude` (melhoria) | Usa `LocalDateTime.now()` direto. Não dá para testar a regra da madrugada fora desse horário. | Testes da madrugada só rodam entre 00h e 03h59. Sugestão: receber o horário por um `Clock` injetável. | CT-33 a CT-35 |
 | 11 | `AntifraudeService` x árvore do Projeto 3 (observação) | Regras simplificadas em relação à árvore treinada (sem idade da conta de destino e sem categoria). | Comportamento diferente do modelo apresentado no Projeto 3. | CT-33 a CT-40 |
 | 12 | `GlobalExceptionHandler` (melhoria) | Não trata `HttpMessageNotReadableException` (JSON inválido ou enum inexistente). | O `@ExceptionHandler(Exception.class)` capturava esses casos e respondia `500`. **✅ Corrigido (Ivyh): novo `handleJsonInvalido`, que responde `400` "Requisição inválida".** | CT-23 |
 | 13 | Entidade `Conta`, campo `agencia` | `@Column(nullable = false, unique = true)` com valor padrão `"0001"`. A agência está marcada como **única**. | **Bloqueante:** só é possível criar **uma** conta com a agência 0001. A segunda conta falha com erro `500`, o que impede transferências (precisam de duas contas). Correção: remover `unique = true` da agência. | CT-21, CT-22 e CT-29 a CT-40 |
-| 14 | Enum `TipoConta` x `ContaRequestDTO` | O enum está escrito `POUPANÇA` (com Ç), mas a mensagem de validação orienta a enviar `POUPANCA`. | Quem segue a mensagem e envia `"POUPANCA"` recebe `400` "Requisição inválida": não é possível abrir conta poupança pelo valor documentado. Correção: renomear o enum para `POUPANCA`. **Encontrado na execução de 09/12.** | CT-22 |
+| 14 | Enum `TipoConta` x `ContaRequestDTO` | O enum está escrito `POUPANÇA` (com Ç), mas a mensagem de validação orienta a enviar `POUPANCA`. | Quem segue a mensagem e envia `"POUPANCA"` recebe `400` "Requisição inválida": não é possível abrir conta poupança pelo valor documentado. Correção: renomear o enum para `POUPANCA`. **Encontrado na execução de 09/12.** **✅ Corrigido pela Rebeca em 09/12: enum renomeado para `POUPANCA`.** | CT-22 |
+| 15 | `AssistenteService.perguntar` | Calculava o id da sessão padrão (`idSessao`), mas usava a variável original (`conversaId`) na memória do chat. | Conversa sem id poderia não ter memória. **✅ Corrigido em 09/12.** | Eva |
 
 ---
 
