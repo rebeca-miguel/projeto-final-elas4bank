@@ -19,7 +19,7 @@ public record ClienteRequestDTO(
         @Email(message = "Formato de e-mail inválido")
         String email,
 
-        @NotBlank(message  = "O nome é obrigatório")
+        @NotBlank(message  = "A data de nascimento é obrigatório")
         @Past(message = "A data de nascimento é obrigatória")
         LocalDate dataNascimento
 
