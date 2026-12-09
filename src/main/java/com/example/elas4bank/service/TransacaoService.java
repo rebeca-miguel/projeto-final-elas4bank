@@ -2,6 +2,7 @@ package com.example.elas4bank.service;
 
 import com.example.elas4bank.dto.TransacaoRequestDTO;
 import com.example.elas4bank.dto.TransacaoResponseDTO;
+import com.example.elas4bank.exception.RecursoNaoEncontradoException;
 import com.example.elas4bank.exception.RegraNegocioException;
 import com.example.elas4bank.model.Conta;
 import com.example.elas4bank.model.Transacao;
@@ -16,20 +17,21 @@ import java.util.List;
 
 @Service
 public class TransacaoService {
+
     private final TransacaoRepository transacaoRepository;
     private final ContaRepository contaRepository;
-    private final ContaService contaService;
     private final AntifraudeService antifraudeService;
 
-    public TransacaoService (TransacaoRepository transacaoRepository, ContaRepository contaRepository, ContaService contaService, AntifraudeService antifraudeService){
+    public TransacaoService(TransacaoRepository transacaoRepository,
+                            ContaRepository contaRepository,
+                            AntifraudeService antifraudeService) {
         this.transacaoRepository = transacaoRepository;
         this.contaRepository = contaRepository;
-        this.contaService = contaService;
         this.antifraudeService = antifraudeService;
     }
 
     @Transactional
-    public TransacaoResponseDTO processar (TransacaoRequestDTO dto){
+    public TransacaoResponseDTO processar(TransacaoRequestDTO dto) {
         BigDecimal valor = dto.valor();
         if (valor == null || valor.compareTo(BigDecimal.ZERO) <= 0) {
             throw new RegraNegocioException("O valor deve ser maior que zero.");
@@ -41,7 +43,7 @@ public class TransacaoService {
         Conta origem = null;
         Conta destino = null;
 
-        switch (dto.tipo()){
+        switch (dto.tipo()) {
             case DEPOSITO -> {
                 destino = obterContaAtiva(dto.contaDestino(), "de destino");
                 destino.setSaldo(destino.getSaldo().add(valor));
@@ -53,14 +55,15 @@ public class TransacaoService {
             case TRANSFERENCIA -> {
                 origem = obterContaAtiva(dto.contaOrigem(), "de origem");
                 destino = obterContaAtiva(dto.contaDestino(), "de destino");
-                if (origem.getId().equals(destino.getId())){
-                throw new RegraNegocioException("A conta de origem e a de destino devem ser diferentes.");
+                if (origem.getId().equals(destino.getId())) {
+                    throw new RegraNegocioException("A conta de origem e a de destino devem ser diferentes.");
                 }
                 verificarFraude(origem, valor);
                 debitar(origem, valor);
                 destino.setSaldo(destino.getSaldo().add(valor));
             }
         }
+
         if (origem != null) contaRepository.save(origem);
         if (destino != null) contaRepository.save(destino);
 
@@ -69,11 +72,13 @@ public class TransacaoService {
     }
 
     public List<Transacao> extrato(Long contaId) {
-        contaService.buscarPorId(contaId);
+        if (!contaRepository.existsById(contaId)) {
+            throw new RecursoNaoEncontradoException("Conta não encontrada com ID: " + contaId);
+        }
         return transacaoRepository.findByContaOrigemIdOrContaDestinoIdOrderByDataHoraDesc(contaId, contaId);
     }
 
-    private void verificarFraude(Conta origem, BigDecimal valor){
+    private void verificarFraude(Conta origem, BigDecimal valor) {
         LocalDateTime agora = LocalDateTime.now();
         Long transacoes24h = transacaoRepository.countByContaOrigemIdAndDataHoraAfter(origem.getId(), agora.minusHours(24));
 
@@ -81,13 +86,14 @@ public class TransacaoService {
             throw new RegraNegocioException("Transação bloqueada pelo antifraude: " + motivo);
         });
     }
-    private Conta obterContaAtiva(String numeroConta, String papel){
+
+    private Conta obterContaAtiva(String numeroConta, String papel) {
         if (numeroConta == null || numeroConta.isBlank()) {
             throw new RegraNegocioException("Informe a conta " + papel + ".");
         }
         Conta conta = contaRepository.findByNumeroConta(numeroConta)
-                .orElseThrow(() -> new RegraNegocioException("Conta " + papel + " não encontrada."));
-        if (conta.isBloqueada()){
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Conta " + papel + " não encontrada: " + numeroConta));
+        if (conta.isBloqueada()) {
             throw new RegraNegocioException("A conta " + papel + " está bloqueada.");
         }
         return conta;
@@ -97,8 +103,6 @@ public class TransacaoService {
         if (conta.getSaldo().compareTo(valor) < 0) {
             throw new RegraNegocioException("Saldo insuficiente.");
         }
-
         conta.setSaldo(conta.getSaldo().subtract(valor));
     }
- }
-
+}

@@ -9,6 +9,7 @@ import com.example.elas4bank.repository.ContaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
@@ -47,6 +48,18 @@ public class ContaService {
         }
 
         return numero;
+    }
+
+    public List<Conta> listar() {
+        return contaRepository.findAll();
+    }
+
+
+    public Conta buscarPorNumero(String numeroConta) {
+        return contaRepository.findAll().stream()
+                .filter(c -> c.getNumeroConta().equals(numeroConta))
+                .findFirst()
+                .orElseThrow(() -> new RegraNegocioException("Conta não encontrada."));
     }
 
 }
