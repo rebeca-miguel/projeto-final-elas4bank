@@ -10,7 +10,7 @@ public record OperacaoValorDTO(
         @NotBlank(message = "O número da conta é obrigatório")
         String numeroConta,
 
-        @NotNull(message = "O número da conta é obrigatório")
+        @NotNull(message = "O valor é obrigatório")
         @DecimalMin(value = "0.01", message = "O valor da operação deve ser maior que zero")
         BigDecimal valor,
 

@@ -7,10 +7,17 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 
 public record TransacaoRequestDTO(
-        @NotNull(message = "O tipo da transação é obrigatório.")TipoTransacao tipo,
-        @NotNull(message = "O valor é obrigatório.") @Positive(message = "O valor deve ser maior que zero.")BigDecimal valor,
+        @NotNull(message = "O tipo da transação é obrigatório")
+        TipoTransacao tipo,
+
+        @NotNull(message = "O valor é obrigatório")
+        @Positive(message = "O valor da transação deve ser maior que zero")
+        BigDecimal valor,
+
         String descricao,
-        Long contaOrigemId,
-        Long contaDestinoId
-        ) {
-}
+
+        String contaOrigem,
+
+        String contaDestino
+) {}
+
