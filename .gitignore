@@ -34,3 +34,7 @@ build/
 ###Variaveis de ambiente ###
 .env
 .env.*
+/data/
+*.mv.db
+*.trace.db
+*.lock.db

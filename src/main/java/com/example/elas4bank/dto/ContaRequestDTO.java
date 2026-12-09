@@ -13,4 +13,5 @@ public record ContaRequestDTO(
 
         @NotNull(message = "O tipo da conta (CORRENTE ou POUPANCA) é obrigatório")
         TipoConta tipoConta
-) {}
+) {
+}

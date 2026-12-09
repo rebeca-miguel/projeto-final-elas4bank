@@ -33,6 +33,13 @@ public class Transacao {
     @JoinColumn(name = "conta_destino_id")
     private Conta contaDestino;
 
+    @Column(nullable = false)
+    private String status = "CONCLUIDA";
+
+    public String getStatus() {
+        return status;
+    }
+
     public Transacao() {}
 
     public Transacao(TipoTransacao tipo, BigDecimal valor, String descricao, Conta contaOrigem, Conta contaDestino ) {

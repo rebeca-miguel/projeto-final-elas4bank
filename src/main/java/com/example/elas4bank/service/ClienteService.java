@@ -34,6 +34,7 @@ public class ClienteService {
         cliente.setNome(dto.nome());
         cliente.setCpf(cpf);
         cliente.setEmail(dto.email());
+        cliente.setDataNascimento(dto.dataNascimento());
         return clienteRepository.save(cliente);
     }
     public List<Cliente> listar(){
