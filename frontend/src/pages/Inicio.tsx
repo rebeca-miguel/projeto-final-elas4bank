@@ -70,7 +70,7 @@ export function Inicio() {
       <h1 id="titulo-inicio">{tr('Olá, {n}!', { n: primeiroNome })}</h1>
       {conta ? (
         <>
-          {dados && <SaldoCard nome={sessao?.nome} saldo={dados.saldo} bloqueada={dados.bloqueada} detalhar />}
+          {dados && <SaldoCard saldo={dados.saldo} bloqueada={dados.bloqueada} detalhar />}
 
           <h2>{tr('Alertas')}</h2>
           {alertas.length === 0 ? (

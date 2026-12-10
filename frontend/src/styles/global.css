@@ -577,3 +577,4 @@ body {
 .alerta--info .alerta__titulo { color: #1f4f56; font-weight: 700; }
 [data-tema="escuro"] .alerta--info { background: #17353a; border-color: #2f6f77; }
 [data-tema="escuro"] .alerta--info .alerta__titulo { color: #9ed5d6; }
+.saldo-card__valor { font-size: 1.35rem; }
