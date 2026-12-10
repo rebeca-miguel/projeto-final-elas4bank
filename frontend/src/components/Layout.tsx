@@ -10,6 +10,8 @@ import {
   IconLayoutSidebarLeftExpand,
   IconHome,
   IconList,
+  IconAlertTriangle,
+  IconBan,
   IconLogout,
   IconReceipt,
   IconSettings,
@@ -77,6 +79,8 @@ const menuCliente: Item[] = [
 ];
 
 const menuAtendente: Item[] = [
+  { para: '/operacoes', nome: 'Operações', Icone: IconAlertTriangle },
+  { para: '/lista-negra', nome: 'Lista negra', Icone: IconBan },
   { para: '/contas', nome: 'Contas criadas', Icone: IconList },
   { para: '/clientes/novo', nome: 'Cadastrar cliente', Icone: IconUserPlus },
 ];

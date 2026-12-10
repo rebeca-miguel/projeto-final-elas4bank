@@ -59,6 +59,9 @@ export interface TransacaoRequest {
   descricao?: string | null;
   contaOrigem?: string | null;
   contaDestino?: string | null;
+  /** Liberação da atendente (identidade e autorização confirmadas). O back-end precisa aceitar estes campos para pular o antifraude. */
+  aprovadaPeloAtendente?: boolean;
+  canalAprovacao?: 'PRESENCIAL' | 'TELEFONE';
 }
 
 /** TransacaoResponseDTO */

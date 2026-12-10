@@ -15,6 +15,8 @@ import { Inicio } from './pages/Inicio';
 import { Lancamentos } from './pages/Lancamentos';
 import { Login } from './pages/Login';
 import { LoginAtendente } from './pages/LoginAtendente';
+import { ListaNegra } from './pages/ListaNegra';
+import { OperacoesAtendente } from './pages/OperacoesAtendente';
 import { NaoEncontrada } from './pages/NaoEncontrada';
 import { PagamentoConta } from './pages/PagamentoConta';
 import { Servicos } from './pages/Servicos';
@@ -39,7 +41,7 @@ function SoCliente() {
 // A primeira tela depende de quem entrou.
 function Primeira() {
   const { sessao } = useAuth();
-  return <Navigate to={sessao?.papel === 'atendente' ? '/contas' : '/inicio'} replace />;
+  return <Navigate to={sessao?.papel === 'atendente' ? '/operacoes' : '/inicio'} replace />;
 }
 
 // HashRouter (endereços como /#/extrato): o Spring serve só arquivos estáticos e não conhece as rotas do React.
@@ -57,6 +59,8 @@ export function App() {
             <Route element={<Layout />}>
               <Route index element={<Primeira />} />
               <Route element={<SoAtendente />}>
+                <Route path="operacoes" element={<OperacoesAtendente />} />
+                <Route path="lista-negra" element={<ListaNegra />} />
                 <Route path="contas" element={<ContasCriadas />} />
                 <Route path="clientes/novo" element={<CadastroClienteConta />} />
               </Route>

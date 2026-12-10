@@ -578,3 +578,26 @@ body {
 [data-tema="escuro"] .alerta--info { background: #17353a; border-color: #2f6f77; }
 [data-tema="escuro"] .alerta--info .alerta__titulo { color: #9ed5d6; }
 .saldo-card__valor { font-size: 1.35rem; }
+
+/* ===== Atendente: operações, lista negra, golpe ===== */
+.paineis-op { display: grid; gap: 1.25rem; margin-top: 1rem; }
+.painel-op { background: var(--branco); border: 1px solid var(--borda); border-left-width: 6px; border-radius: var(--raio); padding: 1rem; }
+.painel-op h2 { margin-top: 0; display: flex; align-items: center; gap: .6rem; }
+.painel-op--ok { border-left-color: #2e9e6b; }
+.painel-op--alerta { border-left-color: #e0a100; }
+.painel-op--perigo { border-left-color: #c8323c; }
+.painel-op__contagem { font-size: .85rem; background: var(--bege-100); border-radius: 999px; padding: .1rem .6rem; }
+.selo { display: inline-block; font-size: .75rem; font-weight: 600; border-radius: 999px; padding: .15rem .6rem; }
+.selo--perigo { background: #fde4e6; color: #8f1d26; border: 1px solid #c8323c; }
+.detalhe-op { display: block; margin-top: .2rem; opacity: .85; }
+.acoes-op { display: flex; gap: .4rem; flex-wrap: wrap; }
+.aprovacao { background: var(--branco); border: 2px solid #e0a100; border-radius: var(--raio); padding: 1rem; display: grid; gap: .6rem; }
+.aprovacao h3 { margin: 0; }
+.aprovacao__canal { border: 0; padding: 0; display: flex; gap: 1.2rem; flex-wrap: wrap; }
+.aprovacao__canal legend { font-weight: 600; margin-bottom: .3rem; }
+.aprovacao__check { display: flex; gap: .5rem; align-items: center; }
+.aprovacao__botoes { display: flex; gap: .6rem; }
+.confirma-golpe { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+[data-tema="escuro"] .painel-op, [data-tema="escuro"] .aprovacao { background: #1f2a2e; color: #e8f1f3; }
+[data-tema="escuro"] .selo--perigo { background: #4a1d22; color: #ffd7da; }
+@media print { .nao-imprimir { display: none !important; } }
