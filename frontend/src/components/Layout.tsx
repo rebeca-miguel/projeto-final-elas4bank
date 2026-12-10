@@ -5,9 +5,10 @@ import {
   IconArrowsExchange,
   IconCash,
   IconCreditCard,
-  IconDeviceMobile,
+  IconShieldLock,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
+  IconHome,
   IconList,
   IconLogout,
   IconReceipt,
@@ -32,6 +33,7 @@ interface Item {
 }
 
 const menuCliente: Item[] = [
+  { para: '/inicio', nome: 'Início', Icone: IconHome },
   {
     para: '/extrato',
     nome: 'Extrato',
@@ -62,7 +64,15 @@ const menuCliente: Item[] = [
   },
   { para: '/pagamento', nome: 'Pagamento de conta', Icone: IconReceipt },
   { para: '/servicos', nome: 'Serviços', Icone: IconApps },
-  { para: '/celular-seguro', nome: 'Celular seguro', Icone: IconDeviceMobile },
+  {
+    para: '/seguranca',
+    nome: 'Segurança',
+    Icone: IconShieldLock,
+    filhos: [
+      { para: '/dicas-de-seguranca', nome: 'Dicas de segurança' },
+      { para: '/celular-seguro', nome: 'Celular seguro' },
+    ],
+  },
   { para: '/configuracao', nome: 'Configuração', Icone: IconSettings },
 ];
 

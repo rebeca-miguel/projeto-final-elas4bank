@@ -6,10 +6,12 @@ import { Cartao } from './pages/Cartao';
 import { CartaoExtrato } from './pages/CartaoExtrato';
 import { CadastroClienteConta } from './pages/CadastroClienteConta';
 import { CelularSeguro } from './pages/CelularSeguro';
+import { DicasSeguranca } from './pages/DicasSeguranca';
 import { Configuracao } from './pages/Configuracao';
 import { ContasCriadas } from './pages/ContasCriadas';
 import { Deposito } from './pages/Deposito';
 import { Extrato } from './pages/Extrato';
+import { Inicio } from './pages/Inicio';
 import { Lancamentos } from './pages/Lancamentos';
 import { Login } from './pages/Login';
 import { LoginAtendente } from './pages/LoginAtendente';
@@ -37,7 +39,7 @@ function SoCliente() {
 // A primeira tela depende de quem entrou.
 function Primeira() {
   const { sessao } = useAuth();
-  return <Navigate to={sessao?.papel === 'atendente' ? '/contas' : '/extrato'} replace />;
+  return <Navigate to={sessao?.papel === 'atendente' ? '/contas' : '/inicio'} replace />;
 }
 
 // HashRouter (endereços como /#/extrato): o Spring serve só arquivos estáticos e não conhece as rotas do React.
@@ -59,6 +61,7 @@ export function App() {
                 <Route path="clientes/novo" element={<CadastroClienteConta />} />
               </Route>
               <Route element={<SoCliente />}>
+                <Route path="inicio" element={<Inicio />} />
                 <Route path="extrato" element={<Extrato />} />
                 <Route path="transferencias" element={<Navigate to="/transferencias/pix" replace />} />
                 <Route path="transferencias/pix" element={<Transferir modalidade="PIX" />} />
@@ -69,6 +72,8 @@ export function App() {
                 <Route path="lancamentos" element={<Lancamentos />} />
                 <Route path="pagamento" element={<PagamentoConta />} />
                 <Route path="servicos" element={<Servicos />} />
+                <Route path="seguranca" element={<Navigate to="/dicas-de-seguranca" replace />} />
+                <Route path="dicas-de-seguranca" element={<DicasSeguranca />} />
                 <Route path="celular-seguro" element={<CelularSeguro />} />
                 <Route path="configuracao" element={<Configuracao />} />
               </Route>
