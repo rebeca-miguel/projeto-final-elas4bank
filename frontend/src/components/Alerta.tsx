@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ApiError } from '../api/http';
+import { tr } from '../i18n';
 
 interface AlertaProps {
   tipo: 'sucesso' | 'erro' | 'antifraude' | 'info';
@@ -24,21 +25,21 @@ export function Alerta({ tipo, titulo, children }: AlertaProps) {
 export function AlertaErro({ erro }: { erro: ApiError }) {
   if (erro.bloqueadoPeloAntifraude) {
     return (
-      <Alerta tipo="antifraude" titulo="Transferência bloqueada pelo antifraude">
+      <Alerta tipo="antifraude" titulo={tr('Transferência bloqueada pelo antifraude')}>
         <p>
-          <strong>Motivo:</strong> {erro.motivoAntifraude}
+          <strong>{tr('Motivo:')}</strong> {tr(erro.motivoAntifraude)}
         </p>
-        <p>Nenhum valor saiu da conta. Se você não reconhece esta operação, desconfie: pode ser um golpe.</p>
+        <p>{tr('Nenhum valor saiu da conta. Se você não reconhece esta operação, desconfie: pode ser um golpe.')}</p>
       </Alerta>
     );
   }
   return (
-    <Alerta tipo="erro" titulo={erro.titulo}>
-      <p>{erro.message}</p>
+    <Alerta tipo="erro" titulo={tr(erro.titulo)}>
+      <p>{tr(erro.message)}</p>
       {erro.detalhes.length > 0 && (
         <ul>
           {erro.detalhes.map((d) => (
-            <li key={d}>{d}</li>
+            <li key={d}>{tr(d)}</li>
           ))}
         </ul>
       )}

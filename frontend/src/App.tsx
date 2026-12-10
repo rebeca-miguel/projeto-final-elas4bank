@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { Acessibilidade } from './components/Acessibilidade';
+import { IdiomaProvider, Remontavel } from './i18n';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
 import { Cartao } from './pages/Cartao';
@@ -43,8 +44,10 @@ function Primeira() {
 // Com o "#", atualizar a página em qualquer tela continua funcionando sem configuração extra no back-end.
 export function App() {
   return (
+    <IdiomaProvider>
     <AuthProvider>
       <Acessibilidade />
+      <Remontavel>
       <HashRouter>
         <Routes>
           <Route path="entrar" element={<Login />} />
@@ -74,6 +77,8 @@ export function App() {
           </Route>
         </Routes>
       </HashRouter>
+      </Remontavel>
     </AuthProvider>
+    </IdiomaProvider>
   );
 }

@@ -1,21 +1,21 @@
-const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-const dataHora = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-const data = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' });
+import { localAtual, tr } from '../i18n';
+
+// Os formatadores seguem o idioma escolhido (pt-BR, en-US ou es-ES); o dinheiro continua sendo o real (R$).
 
 export const soDigitos = (texto: string): string => texto.replace(/\D/g, '');
 
-export const formatarMoeda = (valor: number): string => moeda.format(valor);
+export const formatarMoeda = (valor: number): string => new Intl.NumberFormat(localAtual(), { style: 'currency', currency: 'BRL' }).format(valor);
 
 /** LocalDateTime do Java ("2026-12-09T12:41:07.563") para "09/12/2026, 12:41". */
 export const formatarDataHora = (iso: string): string => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : dataHora.format(d);
+  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(localAtual(), { dateStyle: 'short', timeStyle: 'short' }).format(d);
 };
 
 /** LocalDate do Java ("1995-05-10") para "10/05/1995". */
 export const formatarData = (iso: string): string => {
   const d = new Date(`${iso}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? iso : data.format(d);
+  return Number.isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat(localAtual(), { dateStyle: 'short', timeZone: 'UTC' }).format(d);
 };
 
 /** Máscara de digitação: 52998224725 → 529.982.247-25 */
@@ -51,12 +51,14 @@ export const nomeResumido = (nome: string): string => {
 export const lerValorMonetario = (texto: string): number | null => {
   const limpo = texto.trim().replace(/\s|R\$/g, '');
   if (!limpo) return null;
-  const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
+  // O último "." ou "," é o separador dos centavos: aceita 1.234,56 (BR/ES) e 1,234.56 (US).
+  const ultimo = Math.max(limpo.lastIndexOf(','), limpo.lastIndexOf('.'));
+  const normalizado = ultimo < 0 ? limpo : `${limpo.slice(0, ultimo).replace(/[.,]/g, '')}.${limpo.slice(ultimo + 1)}`;
   if (!/^-?\d+(\.\d+)?$/.test(normalizado)) return null;
   return Number(normalizado);
 };
 
-export const nomeTipoConta = (tipo: string): string => (tipo === 'CORRENTE' ? 'Conta corrente' : 'Conta poupança');
+export const nomeTipoConta = (tipo: string): string => (tipo === 'CORRENTE' ? tr('Conta corrente') : tr('Conta poupança'));
 
 export const nomeTipoTransacao: Record<string, string> = {
   DEPOSITO: 'Depósito',

@@ -1,4 +1,5 @@
 import { lerValorMonetario, soDigitos } from './formatacao';
+import { tr } from '../i18n';
 
 // Validações no front são para a experiência da usuária (erro na hora, antes de enviar).
 // A validação que vale de verdade é a do back-end: o front nunca substitui o servidor.
@@ -35,14 +36,14 @@ export type CampoCliente = 'nome' | 'cpf' | 'email' | 'dataNascimento';
 
 export function validarCliente(dados: Record<CampoCliente, string>, hoje = new Date()): Erros<CampoCliente> {
   const erros: Erros<CampoCliente> = {};
-  if (dados.nome.trim().length < 3) erros.nome = 'Informe o nome completo.';
-  if (!cpfValido(dados.cpf)) erros.cpf = 'CPF inválido. Confira os 11 números.';
-  if (!emailValido(dados.email)) erros.email = 'Informe um e-mail válido.';
-  if (!dados.dataNascimento) erros.dataNascimento = 'Informe a data de nascimento.';
+  if (dados.nome.trim().length < 3) erros.nome = tr('Informe o nome completo.');
+  if (!cpfValido(dados.cpf)) erros.cpf = tr('CPF inválido. Confira os 11 números.');
+  if (!emailValido(dados.email)) erros.email = tr('Informe um e-mail válido.');
+  if (!dados.dataNascimento) erros.dataNascimento = tr('Informe a data de nascimento.');
   else {
     const anos = idade(dados.dataNascimento, hoje);
-    if (Number.isNaN(anos) || anos < 0) erros.dataNascimento = 'A data de nascimento deve estar no passado.';
-    else if (anos < 18) erros.dataNascimento = 'É preciso ter pelo menos 18 anos para abrir conta.';
+    if (Number.isNaN(anos) || anos < 0) erros.dataNascimento = tr('A data de nascimento deve estar no passado.');
+    else if (anos < 18) erros.dataNascimento = tr('É preciso ter pelo menos 18 anos para abrir conta.');
   }
   return erros;
 }
@@ -52,8 +53,8 @@ export const numeroContaValido = (numero: string): boolean => /^\d{6}$/.test(soD
 /** Valor positivo com no máximo 2 casas decimais (não existe meio centavo). */
 export function validarValor(texto: string): string | null {
   const valor = lerValorMonetario(texto);
-  if (valor === null) return 'Informe um valor válido, por exemplo 150,00.';
-  if (valor <= 0) return 'O valor deve ser maior que zero.';
-  if (Math.round(valor * 100) !== valor * 100) return 'Use no máximo 2 casas decimais.';
+  if (valor === null) return tr('Informe um valor válido, por exemplo 150,00.');
+  if (valor <= 0) return tr('O valor deve ser maior que zero.');
+  if (Math.round(valor * 100) !== valor * 100) return tr('Use no máximo 2 casas decimais.');
   return null;
 }

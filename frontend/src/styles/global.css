@@ -360,3 +360,58 @@ a { color: var(--ameixa-900); }
 [data-contraste-alto] :focus-visible { outline: 4px solid #000; outline-offset: 3px; box-shadow: 0 0 0 7px #fff; }
 [data-contraste-alto] a { text-decoration: underline; }
 [data-contraste-alto] .it, [data-contraste-alto] .servico { text-decoration: none; }
+
+/* ===== Barra de recursos (idioma, modo escuro, Libras) e topo ===== */
+.topo__direita { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; margin-left: auto; }
+.recursos { display: flex; align-items: center; gap: .4rem; }
+.recursos__botao, .idioma { display: inline-flex; align-items: center; gap: .3rem; padding: .3rem .65rem; font: inherit; font-size: .8rem; font-weight: 600; color: var(--ameixa-900); background: var(--branco); border: 1px solid var(--borda); border-radius: 999px; cursor: pointer; }
+.recursos__botao:hover, .idioma:hover { background: var(--bege-100); }
+.recursos__botao[aria-pressed="true"] { background: var(--lima-500); border-color: var(--lima-500); color: #2e1a47; }
+.idioma select { font: inherit; font-size: .8rem; font-weight: 600; color: inherit; background: transparent; border: 0; cursor: pointer; padding: 0; }
+.login__recursos { position: fixed; top: .75rem; right: .75rem; z-index: 5; }
+.saldo-card__nome { margin: 0 0 .5rem; font-size: 1.1rem; font-weight: 600; }
+
+/* ===== Modo escuro ===== */
+.idioma-raiz { display: contents; }
+[data-tema="escuro"] {
+  --texto: #efe8f5; --texto-suave: #b9aec6;
+  --bege-50: #17101f; --bege-100: #2a2038; --branco: #211830;
+  --borda: #3b2f4d; --borda-campo: #7d6f90;
+  --ameixa-900: #e9ddf7; --ameixa-700: #cdbbe6;
+  --rose-300: #e0a08a; --rose-200: #6b4f5c; --rose-100: #3a2a35;
+  --lima-100: #2f3318;
+  --verde-700: #7fd6cf; --verde-50: #123a37;
+  --vermelho-700: #ff9a90; --vermelho-50: #3d1512;
+  --rosa-50: #3a1824; --rosa-600: #ff8fb3;
+  --sombra: 0 1px 3px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+[data-tema="escuro"] .login, [data-tema="escuro"] .login--atendente { background: #0f0a16; }
+[data-tema="escuro"] .login__cartao { box-shadow: 0 10px 40px rgb(0 0 0 / 60%); }
+[data-tema="escuro"] .saldo-card,
+[data-tema="escuro"] .lista-contas__item--ativo,
+[data-tema="escuro"] .dados-conta__saldo,
+[data-tema="escuro"] .dados-conta__saldo dt,
+[data-tema="escuro"] .dados-conta__saldo dd,
+[data-tema="escuro"] .usuario__papel,
+[data-tema="escuro"] .login__selo,
+[data-tema="escuro"] .eva-flutuante__botao,
+[data-tema="escuro"] .eva-flutuante__topo,
+[data-tema="escuro"] .login__marca b,
+[data-tema="escuro"] .it--ativo .ic,
+[data-tema="escuro"] .passo__numero { color: #2e1a47; }
+[data-tema="escuro"] .botao, [data-tema="escuro"] .chat__msg--cliente, [data-tema="escuro"] .login__abas button.ativa, [data-tema="escuro"] .cartao-visual, [data-tema="escuro"] .acess__botao { color: #2e1a47; }
+[data-tema="escuro"] .botao--secundario { color: var(--ameixa-900); }
+[data-tema="escuro"] .cartao-visual--bloqueado { background: #8a7c96; }
+[data-tema="escuro"] .eva-flutuante__botao { border-color: #2e1a47; }
+[data-tema="escuro"] .recursos__botao[aria-pressed="true"] { color: #2e1a47; }
+[data-tema="escuro"][data-contraste-alto], [data-tema="escuro"] [data-contraste-alto] { --texto: #fff; --bege-50: #000; --bege-100: #1a1a1a; --branco: #000; --borda: #fff; --borda-campo: #fff; }
+[data-tema="escuro"] .saldo-card h2, [data-tema="escuro"] .saldo-card__nome, [data-tema="escuro"] .saldo-card__valor, [data-tema="escuro"] .saldo-card__info, [data-tema="escuro"] .lista-contas__item--ativo strong, [data-tema="escuro"] .lista-contas__item--ativo span { color: #2e1a47; }
+[data-tema="escuro"] .login--atendente .login__cartao { background: #211830; color: #efe8f5; }
+[data-tema="escuro"] .login--atendente .login__demo code { background: #3b2f4d; color: #efe8f5; }
+[data-tema="escuro"] .login--atendente .campo label, [data-tema="escuro"] .login--atendente h1 { color: #efe8f5; }
+.saldo-card { padding: 1rem 1.4rem; border-radius: 14px; }
+.saldo-card__nome { margin: 0; font-size: 1rem; font-weight: 600; }
+.saldo-card h2 { margin: .35rem 0 0; font-size: .8rem; font-weight: 600; }
+.saldo-card__valor { font-size: 1.6rem; letter-spacing: -.01em; line-height: 1.2; }
+[data-tema="escuro"] .login--atendente .login__marca, [data-tema="escuro"] .login--atendente .login__demo, [data-tema="escuro"] .login--atendente .login__link { color: #efe8f5; }

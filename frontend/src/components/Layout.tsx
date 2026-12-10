@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   IconApps,
   IconArrowsExchange,
-  IconCalendarEvent,
   IconCash,
   IconCreditCard,
   IconLayoutSidebarLeftCollapse,
@@ -19,8 +18,10 @@ import '@fontsource-variable/manrope';
 import { useAuth } from '../auth/AuthContext';
 import { useContaAtiva } from '../hooks/useContaAtiva';
 import { useStatusApi } from '../hooks/useStatusApi';
-import { nomeResumido, nomeTipoConta } from '../utils/formatacao';
+import { nomeTipoConta } from '../utils/formatacao';
+import { BarraRecursos } from './BarraRecursos';
 import { EvaFlutuante } from './EvaFlutuante';
+import { tr } from '../i18n';
 
 interface Item {
   para: string;
@@ -30,7 +31,15 @@ interface Item {
 }
 
 const menuCliente: Item[] = [
-  { para: '/extrato', nome: 'Extrato', Icone: IconList },
+  {
+    para: '/extrato',
+    nome: 'Extrato',
+    Icone: IconList,
+    filhos: [
+      { para: '/extrato', nome: 'Extrato' },
+      { para: '/lancamentos', nome: 'Lançamentos futuros' },
+    ],
+  },
   {
     para: '/transferencias',
     nome: 'Transferências',
@@ -50,7 +59,6 @@ const menuCliente: Item[] = [
       { para: '/cartao/extrato', nome: 'Extrato do cartão' },
     ],
   },
-  { para: '/lancamentos', nome: 'Lançamentos futuros', Icone: IconCalendarEvent },
   { para: '/pagamento', nome: 'Pagamento de conta', Icone: IconReceipt },
   { para: '/servicos', nome: 'Serviços', Icone: IconApps },
   { para: '/configuracao', nome: 'Configuração', Icone: IconSettings },
@@ -61,12 +69,14 @@ const menuAtendente: Item[] = [
   { para: '/clientes/novo', nome: 'Cadastrar cliente', Icone: IconUserPlus },
 ];
 
-const textoStatus = { verificando: 'Verificando API…', online: 'API online', offline: 'API fora do ar' };
+const textoStatus = { verificando: 'Verificando API…', online: 'API online', offline: 'API fora do ar' } as const;
+
+let menuJaAbriu = false; // ao trocar de idioma a tela é refeita; o menu não precisa recolher de novo
 
 export function Layout() {
   const status = useStatusApi();
   const { sessao, sair } = useAuth();
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(menuJaAbriu);
   const atendente = sessao?.papel === 'atendente';
   const menu = atendente ? menuAtendente : menuCliente;
   const { conta, contas, escolher } = useContaAtiva();
@@ -74,8 +84,8 @@ export function Layout() {
 
   // Em telas largas o menu começa recolhido (monograma E4B) e se abre no nome Elas4Bank logo depois do carregamento.
   useEffect(() => {
-    if (!window.matchMedia?.('(min-width: 900px)').matches) return;
-    const espera = setTimeout(() => setAberto(true), 700);
+    if (menuJaAbriu || !window.matchMedia?.('(min-width: 900px)').matches) return;
+    const espera = setTimeout(() => { menuJaAbriu = true; setAberto(true); }, 700);
     return () => clearTimeout(espera);
   }, []);
 
@@ -83,7 +93,7 @@ export function Layout() {
 
   return (
     <div className={`app${aberto ? ' app--aberto' : ''}`}>
-      <a className="pular" href="#conteudo">Pular para o conteúdo</a>
+      <a className="pular" href="#conteudo">{tr('Pular para o conteúdo')}</a>
       <aside className="sb">
         <div className="mk" role="img" aria-label="Elas4Bank">
           <span className="wm" aria-hidden="true">
@@ -98,48 +108,48 @@ export function Layout() {
 
         {sessao && (
           <div className="sb__quem">
-            <strong>{atendente ? 'Atendimento' : sessao.nome}</strong>
+            <strong>{atendente ? tr('Atendimento') : sessao.nome}</strong>
             {atendente ? (
-              <span>{sessao.nome}</span>
+              <span>{tr(sessao.nome)}</span>
             ) : conta ? (
               <>
                 <span>{nomeTipoConta(conta.tipoConta)}</span>
-                <span>Agência {conta.agencia ?? '0001'}</span>
+                <span>{tr('Agência')} {conta.agencia ?? '0001'}</span>
                 {contas.length > 1 ? (
-                  <select aria-label="Conta em uso" value={conta.id} onChange={(e) => escolher(Number(e.target.value))}>
+                  <select aria-label={tr('Conta em uso')} value={conta.id} onChange={(e) => escolher(Number(e.target.value))}>
                     {contas.map((c) => (
-                      <option key={c.id} value={c.id}>Conta {c.numeroConta}</option>
+                      <option key={c.id} value={c.id}>{tr('Conta')} {c.numeroConta}</option>
                     ))}
                   </select>
                 ) : (
-                  <span>Conta {conta.numeroConta}</span>
+                  <span>{tr('Conta')} {conta.numeroConta}</span>
                 )}
               </>
             ) : (
-              <span>Sem conta</span>
+              <span>{tr('Sem conta')}</span>
             )}
           </div>
         )}
 
-        <nav aria-label="Menu principal" className="sb__nav">
+        <nav aria-label={tr('Menu principal')} className="sb__nav">
           {menu.map(({ para, nome, Icone, filhos }) => {
-            const grupoAberto = Boolean(filhos) && dentro(para);
+            const grupoAberto = Boolean(filhos) && (dentro(para) || Boolean(filhos?.some((f) => dentro(f.para))));
             return (
               <div key={para} className="sb__grupo">
                 <NavLink
                   to={filhos ? (filhos[0]?.para ?? para) : para}
-                  title={nome}
+                  title={tr(nome)}
                   className={() => `it${(filhos ? grupoAberto : dentro(para)) ? ' it--ativo' : ''}`}
                 >
                   <span className="ic" aria-hidden="true">
                     <Icone size={20} stroke={1.75} />
                   </span>
-                  <span className="lab">{nome}</span>
+                  <span className="lab">{tr(nome)}</span>
                 </NavLink>
                 {grupoAberto &&
                   filhos?.map((f) => (
                     <NavLink key={f.para} to={f.para} end className={({ isActive }) => `it it--sub${isActive ? ' it--sub-ativo' : ''}`}>
-                      <span className="lab">{f.nome}</span>
+                      <span className="lab">{tr(f.nome)}</span>
                     </NavLink>
                   ))}
               </div>
@@ -150,8 +160,8 @@ export function Layout() {
           type="button"
           className="sb__alternar"
           aria-expanded={aberto}
-          aria-label={aberto ? 'Recolher menu' : 'Expandir menu'}
-          title={aberto ? 'Recolher menu' : 'Expandir menu'}
+          aria-label={aberto ? tr('Recolher menu') : tr('Expandir menu')}
+          title={aberto ? tr('Recolher menu') : tr('Expandir menu')}
           onClick={() => setAberto((v) => !v)}
         >
           {aberto ? <IconLayoutSidebarLeftCollapse size={20} stroke={1.75} /> : <IconLayoutSidebarLeftExpand size={20} stroke={1.75} />}
@@ -159,25 +169,27 @@ export function Layout() {
       </aside>
       <div className="pagina">
         <header className="pagina__topo">
-          <p className="slogan">Tecnologia que transforma, confiança que conecta</p>
-          {sessao && (
-            <p className="usuario">
-              <span className="usuario__papel">{atendente ? 'Atendente' : 'Cliente'}</span>
-              {!atendente && <span>{nomeResumido(sessao.nome)}</span>}
-              <button type="button" className="usuario__sair" onClick={sair}>
-                <IconLogout size={16} stroke={1.75} aria-hidden="true" /> Sair
-              </button>
+          <p className="slogan">{tr('Tecnologia que transforma, confiança que conecta')}</p>
+          <div className="topo__direita">
+            <BarraRecursos />
+            <p className={`status status--${status}`} role="status">
+              <span className="status__bolinha" aria-hidden="true" />
+              {tr(textoStatus[status])}
             </p>
-          )}
-          <p className={`status status--${status}`} role="status">
-            <span className="status__bolinha" aria-hidden="true" />
-            {textoStatus[status]}
-          </p>
+            {sessao && (
+              <p className="usuario">
+                {atendente && <span className="usuario__papel">{tr('Atendente')}</span>}
+                <button type="button" className="usuario__sair" onClick={sair}>
+                  <IconLogout size={16} stroke={1.75} aria-hidden="true" /> {tr('Sair')}
+                </button>
+              </p>
+            )}
+          </div>
         </header>
         <main id="conteudo" className="conteudo">
           <Outlet />
         </main>
-        <footer className="rodape">Elas4Bank · Equipe 05 · ElasTech 4ª edição</footer>
+        <footer className="rodape">{tr('Elas4Bank · Equipe 05 · ElasTech 4ª edição')}</footer>
       </div>
       <EvaFlutuante />
     </div>

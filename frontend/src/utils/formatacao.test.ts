@@ -22,6 +22,7 @@ describe('formatação', () => {
     expect(lerValorMonetario('1.234,56')).toBe(1234.56);
     expect(lerValorMonetario('R$ 600,00')).toBe(600);
     expect(lerValorMonetario('75.96')).toBe(75.96);
+    expect(lerValorMonetario('1,234.56')).toBe(1234.56);
     expect(lerValorMonetario('')).toBeNull();
     expect(lerValorMonetario('12a')).toBeNull();
   });
