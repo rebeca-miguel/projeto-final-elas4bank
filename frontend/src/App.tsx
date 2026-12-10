@@ -1,11 +1,11 @@
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { Acessibilidade } from './components/Acessibilidade';
 import { IdiomaProvider, Remontavel } from './i18n';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { Layout } from './components/Layout';
 import { Cartao } from './pages/Cartao';
 import { CartaoExtrato } from './pages/CartaoExtrato';
 import { CadastroClienteConta } from './pages/CadastroClienteConta';
+import { CelularSeguro } from './pages/CelularSeguro';
 import { Configuracao } from './pages/Configuracao';
 import { ContasCriadas } from './pages/ContasCriadas';
 import { Deposito } from './pages/Deposito';
@@ -46,7 +46,6 @@ export function App() {
   return (
     <IdiomaProvider>
     <AuthProvider>
-      <Acessibilidade />
       <Remontavel>
       <HashRouter>
         <Routes>
@@ -70,6 +69,7 @@ export function App() {
                 <Route path="lancamentos" element={<Lancamentos />} />
                 <Route path="pagamento" element={<PagamentoConta />} />
                 <Route path="servicos" element={<Servicos />} />
+                <Route path="celular-seguro" element={<CelularSeguro />} />
                 <Route path="configuracao" element={<Configuracao />} />
               </Route>
               <Route path="*" element={<NaoEncontrada />} />

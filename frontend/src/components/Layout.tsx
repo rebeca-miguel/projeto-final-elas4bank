@@ -5,6 +5,7 @@ import {
   IconArrowsExchange,
   IconCash,
   IconCreditCard,
+  IconDeviceMobile,
   IconLayoutSidebarLeftCollapse,
   IconLayoutSidebarLeftExpand,
   IconList,
@@ -61,6 +62,7 @@ const menuCliente: Item[] = [
   },
   { para: '/pagamento', nome: 'Pagamento de conta', Icone: IconReceipt },
   { para: '/servicos', nome: 'Serviços', Icone: IconApps },
+  { para: '/celular-seguro', nome: 'Celular seguro', Icone: IconDeviceMobile },
   { para: '/configuracao', nome: 'Configuração', Icone: IconSettings },
 ];
 
@@ -169,7 +171,6 @@ export function Layout() {
       </aside>
       <div className="pagina">
         <header className="pagina__topo">
-          <p className="slogan">{tr('Tecnologia que transforma, confiança que conecta')}</p>
           <div className="topo__direita">
             <BarraRecursos />
             <p className={`status status--${status}`} role="status">
@@ -189,7 +190,10 @@ export function Layout() {
         <main id="conteudo" className="conteudo">
           <Outlet />
         </main>
-        <footer className="rodape">{tr('Elas4Bank · Equipe 05 · ElasTech 4ª edição')}</footer>
+        <footer className="rodape">
+          <p>{tr('Elas4Bank · Equipe 05 · ElasTech 4ª edição')}</p>
+          <p className="rodape__slogan">{tr('Tecnologia que transforma, confiança que conecta')}</p>
+        </footer>
       </div>
       <EvaFlutuante />
     </div>

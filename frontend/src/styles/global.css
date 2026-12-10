@@ -415,3 +415,150 @@ a { color: var(--ameixa-900); }
 .saldo-card h2 { margin: .35rem 0 0; font-size: .8rem; font-weight: 600; }
 .saldo-card__valor { font-size: 1.6rem; letter-spacing: -.01em; line-height: 1.2; }
 [data-tema="escuro"] .login--atendente .login__marca, [data-tema="escuro"] .login--atendente .login__demo, [data-tema="escuro"] .login--atendente .login__link { color: #efe8f5; }
+
+/* ===== Visual mais vivo e tecnológico ===== */
+body {
+  background-color: #e1eff2;
+  background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 80%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(212 225 103 / 55%), transparent 60%),
+    radial-gradient(600px 400px at 60% 40%, rgb(190 170 235 / 45%), transparent 65%),
+    linear-gradient(rgb(46 26 71 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(46 26 71 / 4%) 1px, transparent 1px);
+  background-size: auto, auto, auto, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+}
+.sb { background: rgb(255 255 255 / 82%); backdrop-filter: blur(6px); }
+[data-tema="escuro"] body { background-color: #120c1c; }
+[data-tema="escuro"] body {
+  background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 16%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(212 225 103 / 10%), transparent 60%),
+    radial-gradient(600px 400px at 60% 40%, rgb(150 110 220 / 18%), transparent 65%),
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px);
+}
+[data-tema="escuro"] .sb { background: rgb(33 24 48 / 88%); }
+html[data-tema="escuro"] { background: #120c1c; }
+
+/* Linha com as cores do projeto, abaixo do saldo */
+.saldo-linha { height: 6px; margin-top: .5rem; border-radius: 999px; background: linear-gradient(90deg, #9ed5d6 0%, #ffe72d 50%, #d4e167 100%); }
+
+/* Equipe e slogan abaixo do nome do banco */
+.sb__slogan { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: -12px 0 14px; text-align: center; font-size: .72rem; line-height: 1.3; color: var(--texto-suave); max-height: 0; opacity: 0; overflow: hidden; transition: max-height .7s ease, opacity .5s ease .15s; }
+.sb__slogan strong { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ameixa-900); }
+.sb__slogan span { font-style: italic; }
+.app--aberto .sb__slogan { max-height: 70px; opacity: 1; }
+
+/* Acessibilidade agora fica na barra do topo, ao lado do Libras */
+.acess { position: relative; right: auto; top: auto; z-index: 30; }
+.acess__botao { width: auto; height: auto; display: inline-flex; padding: .3rem .55rem; border: 1px solid var(--borda); border-radius: 999px; background: var(--branco); color: var(--ameixa-900); }
+.acess__botao:hover { background: var(--bege-100); }
+.acess__painel { right: 0; left: auto; top: calc(100% + 8px); }
+/* O botão azul do plugin VLibras fica escondido: quem liga o Libras é o botão do topo */
+
+.login .acess__painel { right: 0; }
+[data-tema="escuro"] .acess__botao { color: var(--ameixa-900); }
+
+[data-contraste-alto] body { background-image: none; background-color: var(--bege-50); }
+[data-contraste-alto] .sb { background: var(--branco); backdrop-filter: none; }
+.rodape p { margin: 0; }
+.rodape__slogan { margin-top: .2rem !important; font-style: italic; }
+.sb__slogan { display: none; }
+
+[hidden] { display: none !important; }
+.token { max-width: 520px; background: var(--branco); border: 1px solid var(--borda); border-top: 4px solid var(--lima-500); border-radius: var(--raio); padding: 1rem 1.25rem; margin: 1rem 0; }
+.token h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
+.token__resumo { margin: 0 0 .75rem; font-weight: 600; }
+.token__acoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.token__demo { margin: .75rem 0; padding: .7rem .9rem; border: 1px dashed var(--borda-campo); border-radius: var(--raio-pequeno); background: var(--lima-100); font-size: .88rem; }
+.token__demo p { margin: .35rem 0 0; }
+.token__demo b { font-size: 1.15rem; letter-spacing: .15em; }
+.token__form { display: flex; flex-direction: column; gap: .35rem; }
+.token__form input { font: inherit; font-size: 1.2rem; letter-spacing: .3em; padding: .55rem .8rem; max-width: 220px; border: 1px solid var(--borda-campo); border-radius: var(--raio-pequeno); background: var(--branco); color: var(--texto); }
+[data-tema="escuro"] .token__demo { color: var(--texto); }
+
+.saldo-card__linha { display: flex; align-items: center; gap: .6rem; }
+.saldo-card__olho { display: grid; place-items: center; border: 0; background: rgb(46 26 71 / 10%); color: #2e1a47; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; }
+.saldo-card__olho:hover { background: rgb(46 26 71 / 20%); }
+/* Menu lateral: azul bem visível no alto, branco discreto embaixo */
+.sb { background: linear-gradient(180deg, #86c9d6 0%, #a9dbe3 45%, #d5eef2 80%, rgb(255 255 255 / 55%) 100%); backdrop-filter: none; }
+[data-tema="escuro"] .sb { background: linear-gradient(180deg, #1d3a4a 0%, #231a38 60%, #1a1228 100%); }
+[data-contraste-alto] .sb { background: var(--branco); }
+/* Degradê do menu invertido: branco discreto no alto, azul bem visível embaixo */
+.sb { background: linear-gradient(0deg, #86c9d6 0%, #a9dbe3 45%, #d5eef2 80%, rgb(255 255 255 / 55%) 100%); }
+[data-tema="escuro"] .sb { background: linear-gradient(0deg, #1d3a4a 0%, #231a38 60%, #1a1228 100%); }
+[data-contraste-alto] .sb { background: var(--branco); }
+/* Menu: tom mais escuro no alto, descendo até um neutro suave. Fundo da tela: creme. */
+.sb { background: linear-gradient(180deg, #78a0aa 0%, #b3c8cc 35%, #e2e0da 70%, #eeebe5 100%); }
+body {
+  background-color: #f6eedf;
+  background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(255 236 190 / 65%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(240 220 190 / 55%), transparent 60%),
+    linear-gradient(rgb(120 90 40 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(120 90 40 / 5%) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+}
+[data-tema="escuro"] .sb { background: linear-gradient(180deg, #1d3a4a 0%, #231a38 60%, #1a1228 100%); }
+[data-tema="escuro"] body { background-color: #120c1c; background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 16%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(212 225 103 / 10%), transparent 60%),
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px); }
+[data-contraste-alto] .sb { background: var(--branco); }
+[data-contraste-alto] body { background-image: none; background-color: var(--bege-50); }
+/* Fundo da área do extrato: azul */
+body {
+  background-color: #cfe6f3;
+  background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 70%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(150 190 235 / 55%), transparent 60%),
+    linear-gradient(rgb(30 70 120 / 5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(30 70 120 / 5%) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+}
+[data-tema="escuro"] body { background-color: #120c1c; background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 16%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(212 225 103 / 10%), transparent 60%),
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px); }
+[data-contraste-alto] body { background-image: none; background-color: var(--bege-50); }
+/* Visual final (igual ao que a Agatha aprovou): menu claro e fundo azul-água */
+body {
+  background-color: #e1eff2;
+  background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 80%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(212 225 103 / 55%), transparent 60%),
+    radial-gradient(600px 400px at 60% 40%, rgb(190 170 235 / 45%), transparent 65%),
+    linear-gradient(rgb(46 26 71 / 4%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(46 26 71 / 4%) 1px, transparent 1px);
+  background-size: auto, auto, auto, 32px 32px, 32px 32px;
+  background-attachment: fixed;
+}
+.sb { background: rgb(255 255 255 / 82%); backdrop-filter: blur(6px); }
+[data-tema="escuro"] body { background-color: #120c1c; background-image:
+    radial-gradient(900px 500px at 105% -10%, rgb(158 213 214 / 16%), transparent 60%),
+    radial-gradient(700px 420px at -5% 105%, rgb(212 225 103 / 10%), transparent 60%),
+    radial-gradient(600px 400px at 60% 40%, rgb(150 110 220 / 18%), transparent 65%),
+    linear-gradient(rgb(255 255 255 / 3%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 3%) 1px, transparent 1px); }
+[data-tema="escuro"] .sb { background: rgb(33 24 48 / 88%); }
+[data-contraste-alto] body { background-image: none; background-color: var(--bege-50); }
+[data-contraste-alto] .sb { background: var(--branco); backdrop-filter: none; }
+
+/* Impressão do extrato */
+.so-impressao { display: none; }
+.extrato__acoes { display: flex; justify-content: flex-end; margin-bottom: .5rem; }
+.extrato__acoes .botao { display: inline-flex; align-items: center; gap: .35rem; }
+@media print {
+  [vw], #vlibras-widget, .acess, .recursos, .extrato__acoes, .saldo-linha, .saldo-card__olho, .futuros .secao-cabecalho a { display: none !important; }
+  .so-impressao { display: block; margin-bottom: 1rem; }
+  .so-impressao h1 { margin: 0 0 .25rem; }
+  .so-impressao p { margin: 0; }
+  html[data-tema], html[data-tema] body { background: #fff !important; background-image: none !important; color: #000; }
+  [data-tema="escuro"] { --texto: #000; --texto-suave: #333; --ameixa-900: #2e1a47; --ameixa-700: #2e1a47; --branco: #fff; --bege-50: #fff; --bege-100: #f0ece8; --borda: #bbb; --lima-100: #f3f7d0; --verde-700: #1f5f5b; --vermelho-700: #b42318; }
+  .saldo-card { border: 1px solid #999; }
+  .pagina, .conteudo { padding: 0 !important; margin: 0 !important; }
+  .tabela-rolagem { overflow: visible; }
+}
