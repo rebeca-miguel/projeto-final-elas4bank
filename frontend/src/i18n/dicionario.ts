@@ -246,6 +246,7 @@ export const dicionario: Record<string, [string, string]> = {
   "final": ["ending", "terminada en"],
   "bloqueado": ["blocked", "bloqueada"],
   "Saldo": ["Balance", "Saldo"],
+  "Saldo disponível": ["Available balance", "Saldo disponible"],
   "Esta conta está bloqueada.": ["This account is blocked.", "Esta cuenta está bloqueada."],
   "Nenhuma movimentação ainda.": ["No transactions yet.", "Aún no hay movimientos."],
   "Movimentações da conta {n}": ["Transactions of account {n}", "Movimientos de la cuenta {n}"],

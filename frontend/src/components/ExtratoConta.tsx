@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Cartao, Conta, Transacao } from '../api/types';
 import { cartoesApi, contasApi, transacoesApi } from '../api/servicos';
-import { useAuth } from '../auth/AuthContext';
 import { AlertaErro } from './Alerta';
 import { SaldoCard } from './SaldoCard';
 import { TabelaMovimentacoes } from './TabelaMovimentacoes';
@@ -26,7 +25,6 @@ const carregar = async (id: number): Promise<Resultado> => {
  */
 export function ExtratoConta({ contaId, visao, entre, aoCarregar }: { contaId: number; visao: 'cliente' | 'atendente'; entre?: ReactNode; aoCarregar?: () => void }) {
   const { executar, carregando, erro, resultado } = useAcao(carregar);
-  const { sessao } = useAuth();
   const [cartoes, setCartoes] = useState<Cartao[]>([]);
 
   useEffect(() => {
@@ -66,7 +64,7 @@ export function ExtratoConta({ contaId, visao, entre, aoCarregar }: { contaId: n
           <div className="dados-conta__saldo"><dt>{tr('Saldo')}</dt><dd>{formatarMoeda(conta.saldo)}</dd></div>
         </dl>
       ) : (
-        <SaldoCard nome={sessao?.nome} saldo={conta.saldo} bloqueada={conta.bloqueada} />
+        <SaldoCard saldo={conta.saldo} bloqueada={conta.bloqueada} />
       )}
 
       {entre}

@@ -299,8 +299,10 @@ a { color: var(--ameixa-900); }
 
 /* ===== Versão final: menu com dados da cliente, grupos, login separado, serviços ===== */
 .sb__quem { display: flex; flex-direction: column; gap: 1px; margin: -8px 0 12px; padding: 0 10px; border-radius: var(--raio-pequeno); background: var(--lima-100); color: var(--ameixa-900); font-size: .8rem; white-space: nowrap; overflow: hidden; max-height: 0; opacity: 0; transition: max-height .7s ease, opacity .5s ease .15s, padding .7s ease; }
-.app--aberto .sb__quem { max-height: 130px; opacity: 1; padding: 8px 10px; }
-.sb__quem strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; }
+.app--aberto .sb__quem { max-height: 220px; opacity: 1; padding: 8px 10px; }
+.sb__quem { flex-shrink: 0; }
+.sb__quem > * { flex-shrink: 0; line-height: 1.35; }
+.sb__quem strong { font-size: .92rem; white-space: normal; overflow-wrap: anywhere; margin-bottom: 2px; }
 .sb__quem select { font: inherit; font-weight: 700; color: inherit; background: var(--branco); border: 1px solid var(--borda); border-radius: 6px; padding: 2px 4px; max-width: 100%; margin-top: 2px; }
 .sb__nav { overflow-y: auto; overflow-x: hidden; }
 .sb__grupo { display: flex; flex-direction: column; gap: 2px; }

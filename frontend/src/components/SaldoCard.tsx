@@ -3,8 +3,8 @@ import { IconEye, IconEyeOff } from '@tabler/icons-react';
 import { tr } from '../i18n';
 import { formatarMoeda } from '../utils/formatacao';
 
-/** Nome, saldo (com o olhinho que esconde o valor) e a linha colorida do projeto. */
-export function SaldoCard({ nome, saldo, bloqueada = false, detalhar = false }: { nome?: string; saldo: number; bloqueada?: boolean; detalhar?: boolean }) {
+/** Saldo disponível (com o olhinho que esconde o valor) e a linha colorida do projeto. */
+export function SaldoCard({ saldo, bloqueada = false, detalhar = false }: { saldo: number; bloqueada?: boolean; detalhar?: boolean }) {
   // Conta bloqueada: todo o saldo fica bloqueado (o back-end ainda não tem bloqueio parcial de valores).
   const bloqueado = bloqueada ? saldo : 0;
   const mostrar = (v: number) => (oculto ? 'R$ ••••••' : formatarMoeda(v));
@@ -12,8 +12,7 @@ export function SaldoCard({ nome, saldo, bloqueada = false, detalhar = false }: 
   return (
     <>
       <div className="saldo-card">
-        {nome && <p className="saldo-card__nome">{nome}</p>}
-        <h2>{tr('Saldo')}</h2>
+        <h2>{tr('Saldo disponível')}</h2>
         <div className="saldo-card__linha">
           <p className="saldo-card__valor">{oculto ? 'R$ ••••••' : formatarMoeda(saldo)}</p>
           <button type="button" className="saldo-card__olho" onClick={() => setOculto((o) => !o)} aria-pressed={oculto} aria-label={oculto ? tr('Mostrar saldo') : tr('Ocultar saldo')} title={oculto ? tr('Mostrar saldo') : tr('Ocultar saldo')}>
