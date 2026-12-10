@@ -309,11 +309,6 @@ a { color: var(--ameixa-900); }
 .app:not(.app--aberto) .it--sub { display: none; }
 .sb__quem + .sb__nav, .sb__nav { min-height: 0; }
 .login--atendente { background: var(--bege-100); }
-.login--atendente .login__cartao { background: var(--ameixa-900); border-top-color: var(--rose-300); color: var(--bege-50); }
-.login--atendente h1, .login--atendente .login__marca, .login--atendente .campo label { color: var(--bege-50); }
-.login--atendente .login__marca b { color: var(--ameixa-900); }
-.login--atendente .login__demo, .login--atendente .login__link { color: var(--rose-100); }
-.login--atendente .login__demo code { background: var(--ameixa-700); color: var(--bege-50); }
 .login__selo { display: inline-block; margin: 0 0 .25rem; padding: .1rem .7rem; border-radius: 999px; background: var(--lima-500); color: var(--ameixa-900); font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .conta-criada { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: .6rem 0 1rem; }
 .conta-criada dt { font-size: .75rem; opacity: .8; }
@@ -407,14 +402,10 @@ a { color: var(--ameixa-900); }
 [data-tema="escuro"] .recursos__botao[aria-pressed="true"] { color: #2e1a47; }
 [data-tema="escuro"][data-contraste-alto], [data-tema="escuro"] [data-contraste-alto] { --texto: #fff; --bege-50: #000; --bege-100: #1a1a1a; --branco: #000; --borda: #fff; --borda-campo: #fff; }
 [data-tema="escuro"] .saldo-card h2, [data-tema="escuro"] .saldo-card__nome, [data-tema="escuro"] .saldo-card__valor, [data-tema="escuro"] .saldo-card__info, [data-tema="escuro"] .lista-contas__item--ativo strong, [data-tema="escuro"] .lista-contas__item--ativo span { color: #2e1a47; }
-[data-tema="escuro"] .login--atendente .login__cartao { background: #211830; color: #efe8f5; }
-[data-tema="escuro"] .login--atendente .login__demo code { background: #3b2f4d; color: #efe8f5; }
-[data-tema="escuro"] .login--atendente .campo label, [data-tema="escuro"] .login--atendente h1 { color: #efe8f5; }
 .saldo-card { padding: 1rem 1.4rem; border-radius: 14px; }
 .saldo-card__nome { margin: 0; font-size: 1rem; font-weight: 600; }
 .saldo-card h2 { margin: .35rem 0 0; font-size: .8rem; font-weight: 600; }
 .saldo-card__valor { font-size: 1.6rem; letter-spacing: -.01em; line-height: 1.2; }
-[data-tema="escuro"] .login--atendente .login__marca, [data-tema="escuro"] .login--atendente .login__demo, [data-tema="escuro"] .login--atendente .login__link { color: #efe8f5; }
 
 /* ===== Visual mais vivo e tecnológico ===== */
 body {
@@ -562,3 +553,10 @@ body {
   .pagina, .conteudo { padding: 0 !important; margin: 0 !important; }
   .tabela-rolagem { overflow: visible; }
 }
+@media print { .saldo-card, .futuros { display: none !important; } }
+/* Telas de login: mesmo fundo do sistema (azul-água com grade) */
+.login, .login--atendente, [data-tema="escuro"] .login, [data-tema="escuro"] .login--atendente { background: transparent; }
+.login__cartao { box-shadow: 0 10px 40px rgb(46 26 71 / 18%); }
+
+.login__link--botao { background: none; border: 0; padding: 0; font: inherit; font-size: .9rem; cursor: pointer; text-decoration: underline; color: var(--ameixa-900); text-align: left; }
+.login__subtitulo { margin: 0 0 .75rem; font-size: 1.1rem; }
