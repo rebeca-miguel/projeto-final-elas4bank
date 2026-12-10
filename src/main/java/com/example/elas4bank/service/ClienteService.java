@@ -7,6 +7,7 @@ import com.example.elas4bank.repository.ClienteRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -16,8 +17,13 @@ public class ClienteService {
     public ClienteService (ClienteRepository clienteRepository) {
         this.clienteRepository = clienteRepository;
     }
+
     @Transactional
     public Cliente cadastrar (ClienteRequestDTO dto) {
+        if (dto.dataNascimento() != null && dto.dataNascimento().isAfter(LocalDate.now().minusYears(18))) {
+            throw new RegraNegocioException("O cliente deve ter pelo menos 18 anos.");
+        }
+
         String cpf = dto.cpf().replaceAll("\\D", "");
 
         if (cpf.length() != 11){
@@ -37,9 +43,11 @@ public class ClienteService {
         cliente.setDataNascimento(dto.dataNascimento());
         return clienteRepository.save(cliente);
     }
+
     public List<Cliente> listar(){
         return clienteRepository.findAll();
     }
+
     public Cliente buscarPorId(Long id){
         return clienteRepository.findById(id).orElseThrow(() -> new RegraNegocioException("Cliente não encontrado."));
     }
